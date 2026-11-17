@@ -1,0 +1,4231 @@
+<!DOCTYPE html>
+<html lang="en" data-metal="silver" data-surface="obsidian">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>untitled studio</title>
+  <meta name="description" content="A quiet, modern literary studio for drafting in silence and invited editorial table reads." />
+  <link rel="icon" type="image/png" href="/icon.png" />
+  <link rel="apple-touch-icon" href="/icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,300..500;1,14..32,300..500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --ground: #000000;
+      --ink: #ffffff;
+      --ink-2: rgba(255, 255, 255, 0.84);
+      --ink-3: rgba(255, 255, 255, 0.70);
+      --ink-4: rgba(255, 255, 255, 0.58);
+      --skel-dim: rgba(255, 255, 255, 0.48);
+      --rule: rgba(255, 255, 255, 0.14);
+      --metal: 192, 192, 192;
+      --pad: 64px;
+    }
+
+    html[data-surface="daylight"] {
+      --ground: #f6f3eb;
+      --ink: #141413;
+      --ink-2: rgba(20, 20, 19, 0.84);
+      --ink-3: rgba(20, 20, 19, 0.70);
+      --ink-4: rgba(20, 20, 19, 0.58);
+      --skel-dim: rgba(20, 20, 19, 0.44);
+      --rule: rgba(20, 20, 19, 0.15);
+    }
+
+    *, *::before, *::after {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      overflow-x: hidden;
+    }
+
+    html, body {
+      background: var(--ground);
+      color: var(--ink);
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      font-weight: 300;
+      -webkit-font-smoothing: antialiased;
+      font-variant-numeric: tabular-nums;
+      transition: background-color 0.45s ease, color 0.45s ease;
+      min-height: 100vh;
+    }
+
+    ::selection {
+      background: rgba(var(--metal), 0.32);
+      color: var(--ink);
+    }
+    html[data-surface="daylight"] ::selection {
+      background: rgba(var(--metal), 0.22);
+      color: var(--ink);
+    }
+
+    a, button {
+      color: inherit;
+      text-decoration: none;
+      background: none;
+      border: 0;
+      font: inherit;
+      cursor: pointer;
+    }
+    a:focus-visible, button:focus-visible {
+      outline: 2px solid rgb(var(--metal));
+      outline-offset: 3px;
+      border-radius: 2px;
+    }
+    .top button, .manuscript-footer button, .tp-bar button, .ambient-corner button {
+      padding: 4px 2px;
+    }
+
+    .micro {
+      font-family: 'Inter', system-ui, sans-serif;
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      font-weight: 500;
+    }
+
+    /* Emitted metal light on hover & focus (jaicb base.css) */
+    .lit {
+      transition: color 0.3s ease, text-shadow 0.3s ease, opacity 0.3s ease;
+    }
+    .lit:hover, .lit.active {
+      color: rgb(var(--metal));
+      text-shadow: 0 0 12px rgba(var(--metal), 0.48);
+    }
+
+    @keyframes glint {
+      0% { color: var(--ink-4); text-shadow: none; }
+      28% { color: rgb(var(--metal)); text-shadow: 0 0 14px rgba(var(--metal), 0.70), 0 0 2px rgba(var(--metal), 0.90); }
+      100% { color: var(--ink-3); text-shadow: none; }
+    }
+    .glint {
+      animation: glint 2.4s cubic-bezier(0.4, 0, 0.2, 1) 0s 1 both;
+    }
+
+    /* Single Quiet Top Bar (jaicb .top.micro) */
+    .top {
+      position: absolute;
+      top: max(44px, calc(env(safe-area-inset-top, 0px) + 36px));
+      left: var(--pad);
+      right: var(--pad);
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 32px;
+      line-height: 1.45;
+      padding-top: 2px;
+      color: var(--ink-3);
+      z-index: 10;
+    }
+
+    .top-left, .top-right {
+      display: flex;
+      align-items: baseline;
+      gap: 28px;
+    }
+
+    .home-mark {
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 500;
+      letter-spacing: 0.02em;
+      text-transform: none;
+    }
+
+    .piece-nums {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .piece-num {
+      color: var(--ink-4);
+      transition: color 0.3s;
+    }
+    .piece-nums .piece-num {
+      max-width: 150px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      text-transform: lowercase;
+      letter-spacing: 0.04em;
+    }
+    .piece-num:hover { color: var(--ink-2); }
+    .piece-num[aria-current="true"] {
+      color: var(--ink);
+      text-decoration: underline solid rgb(var(--metal));
+      text-underline-offset: 0.35em;
+    }
+
+    .new-piece-inline {
+      display: none;
+      align-items: baseline;
+      gap: 10px;
+    }
+    .new-piece-inline.open {
+      display: inline-flex;
+    }
+    .new-piece-inline input {
+      background: none;
+      border: 0;
+      border-bottom: 1px solid var(--rule);
+      color: var(--ink);
+      font: 300 12px/1.4 'Inter', sans-serif;
+      padding: 2px 0;
+      width: 140px;
+      outline: none;
+      letter-spacing: 0.02em;
+      text-transform: none;
+    }
+    .new-piece-inline input:focus {
+      border-bottom-color: rgb(var(--metal));
+    }
+
+    .nav-link {
+      color: var(--ink-3);
+      transition: color 0.3s;
+    }
+    .nav-link:hover, .nav-link[aria-current="page"] {
+      color: var(--ink);
+    }
+
+    /* Pure Sky & Seated Horizon Title */
+    .sky {
+      position: relative;
+      height: 26vh;
+      min-height: 184px;
+      max-height: 236px;
+      z-index: 2;
+    }
+    .sky svg {
+      position: absolute;
+      left: 0;
+      bottom: 0;
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+    }
+    .sky text {
+      font-family: 'Inter', system-ui, sans-serif;
+      font-weight: 300;
+      letter-spacing: -0.05em;
+      fill: var(--ink);
+      stroke: var(--ground);
+      paint-order: stroke;
+      stroke-linejoin: round;
+      transition: fill 0.45s ease, stroke 0.45s ease;
+    }
+
+    .horizon {
+      height: 1px;
+      background: rgb(var(--metal));
+      box-shadow: 0 0 18px 1px rgba(var(--metal), 0.55), 0 0 80px 4px rgba(var(--metal), 0.18);
+      animation: breathe 9s ease-in-out infinite;
+      position: relative;
+      z-index: 3;
+    }
+    @keyframes breathe {
+      0%, 100% { opacity: 0.75; }
+      50% { opacity: 1; }
+    }
+
+    /* Workspace Split: .meet (mine | #spine | yours) */
+    .meet {
+      display: grid;
+      grid-template-columns: 1fr 0px 0fr;
+      min-height: calc(76vh - 60px);
+      transition: grid-template-columns 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+      position: relative;
+    }
+    .meet.table-mode,
+    .meet.desk-companion-open {
+      grid-template-columns: 1.08fr 1px 0.92fr;
+    }
+
+    .spine {
+      width: 1px;
+      background: linear-gradient(180deg, rgb(var(--metal)), rgba(var(--metal), 0.12) 78%, transparent);
+      opacity: 0;
+      transition: opacity 0.5s ease;
+    }
+    .meet.table-mode .spine,
+    .meet.desk-companion-open .spine { opacity: 1; }
+
+    .side.mine {
+      padding: 52px var(--pad) 88px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      transition: padding 0.5s ease;
+    }
+    .meet.table-mode .side.mine,
+    .meet.desk-companion-open .side.mine {
+      padding: 48px 52px 88px var(--pad);
+      align-items: flex-start;
+    }
+
+    .manuscript-wrap {
+      width: 100%;
+      max-width: 620px;
+    }
+
+    .side.yours {
+      overflow: hidden;
+      opacity: 0;
+      pointer-events: none;
+      padding: 0;
+      transition: opacity 0.45s ease;
+    }
+    .meet.table-mode .side.yours,
+    .meet.desk-companion-open .side.yours {
+      opacity: 1;
+      pointer-events: auto;
+      padding: 48px var(--pad) 88px 52px;
+      overflow: visible;
+    }
+
+    /* Mode A: The Desk — Clean Modern Inter 300 Typography (No Old-School Serif) */
+    .desk-textarea {
+      width: 100%;
+      background: none;
+      border: 0;
+      color: var(--ink);
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      font-size: 17px;
+      line-height: 1.76;
+      letter-spacing: -0.012em;
+      font-weight: 300;
+      resize: none;
+      outline: none;
+      min-height: 420px;
+      field-sizing: content;
+      white-space: pre-wrap;
+    }
+
+    .diff-surface {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      font-size: 17px;
+      line-height: 1.76;
+      letter-spacing: -0.012em;
+      font-weight: 300;
+      color: var(--ink-2);
+    }
+    .diff-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 14px;
+      padding-bottom: 16px;
+      margin-bottom: 28px;
+      border-bottom: 1px solid var(--rule);
+      color: var(--ink-3);
+    }
+    .diff-para-block {
+      position: relative;
+      margin-bottom: 24px;
+    }
+    .diff-restore-btn {
+      display: inline-block;
+      margin-left: 10px;
+      color: var(--ink-4);
+      font-size: 10px;
+      vertical-align: baseline;
+    }
+    .diff-restore-btn:hover {
+      color: rgb(var(--metal));
+    }
+    .diff-surface p { margin-bottom: 24px; }
+    .diff-cut {
+      color: var(--ink-3);
+      text-decoration: line-through;
+      margin-right: 4px;
+    }
+    .diff-add {
+      color: var(--ink);
+      border-bottom: 1px solid rgb(var(--metal));
+    }
+
+    /* Mode B: The Table Folio (Modern Inter 300 + Luminance Dimming) */
+    .folio-para {
+      display: grid;
+      grid-template-columns: 28px 1fr;
+      gap: 20px;
+      margin-bottom: 24px;
+      align-items: baseline;
+    }
+    .folio-num {
+      font-size: 11px;
+      color: var(--ink-4);
+      user-select: none;
+      transition: color 0.35s ease;
+    }
+    .folio-para.para-active .folio-num {
+      color: rgb(var(--metal));
+    }
+    .folio-prose {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      font-size: 16.5px;
+      line-height: 1.75;
+      letter-spacing: -0.012em;
+      font-weight: 300;
+      color: var(--ink-2);
+      transition: color 0.35s ease;
+    }
+    .folio-sent {
+      transition: color 0.35s ease, text-shadow 0.35s ease;
+      cursor: default;
+    }
+    .folio-sent.interactive {
+      cursor: pointer;
+    }
+    .folio-sent.interactive:hover {
+      color: var(--ink);
+    }
+    .has-focus .folio-sent {
+      color: var(--ink-3);
+    }
+    .has-focus .folio-sent.hl {
+      color: var(--ink);
+      text-decoration: underline solid rgba(var(--metal), 0.78);
+      text-decoration-thickness: 1px;
+      text-underline-offset: 0.34em;
+      text-shadow: 0 0 14px rgba(var(--metal), 0.25);
+    }
+
+    /* Whisper-Quiet Desk Revision Queue Strip (Continuity from Table -> Desk) */
+    .desk-queue {
+      margin-bottom: 32px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--rule);
+    }
+    .desk-queue-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 10px;
+      color: var(--ink-3);
+    }
+    .desk-queue-item {
+      display: grid;
+      grid-template-columns: 28px 1fr auto;
+      gap: 12px;
+      padding: 6px 0;
+      font-size: 13px;
+      color: var(--ink-2);
+      align-items: baseline;
+    }
+    .desk-queue-item.done {
+      color: var(--ink-4);
+      text-decoration: line-through;
+    }
+
+    /* Minimal Seam Line (e.g. P3 -> P4) */
+    .seam-marker {
+      margin: -6px 0 22px 48px;
+      padding: 6px 0;
+      display: none;
+      align-items: center;
+      gap: 14px;
+    }
+    .seam-marker.active { display: flex; }
+    .seam-line {
+      flex: 1;
+      height: 1px;
+      background: rgb(var(--metal));
+      box-shadow: 0 0 10px rgba(var(--metal), 0.6);
+    }
+
+    /* Quiet Page Footer with Version Pills & Desk Margin Toggles */
+    .manuscript-footer {
+      margin-top: 48px;
+      padding-top: 20px;
+      border-top: 1px solid var(--rule);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 16px;
+      color: var(--ink-3);
+    }
+
+    .version-group,
+    .desk-actions-group {
+      display: flex;
+      align-items: baseline;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .v-btn {
+      color: var(--ink-4);
+      transition: color 0.25s;
+    }
+    .v-btn:hover { color: var(--ink-2); }
+    .v-btn.active {
+      color: var(--ink);
+      text-decoration: underline solid rgb(var(--metal));
+      text-underline-offset: 0.35em;
+    }
+
+    .companion-toggle {
+      color: var(--ink-3);
+      transition: color 0.25s;
+    }
+    .companion-toggle.active {
+      color: var(--ink);
+      text-decoration: underline solid rgb(var(--metal));
+      text-underline-offset: 0.35em;
+    }
+
+    /* Quiet Inline Export Bar below Footer */
+    .export-inline-bar {
+      display: none;
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--rule);
+      justify-content: space-between;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 18px;
+      color: var(--ink-3);
+    }
+    .export-inline-bar.open {
+      display: flex;
+    }
+
+    /* Right Column (yours): Progressive 3-Stage Editorial Flow & Quiet Desk Companions */
+    .yours-wrap {
+      max-width: 480px;
+      position: sticky;
+      top: 36px;
+      align-self: start;
+      max-height: calc(100vh - 72px);
+      overflow-y: auto;
+      padding-right: 6px;
+    }
+
+    .col-label {
+      display: block;
+      color: var(--ink-4);
+      margin-bottom: 26px;
+    }
+
+    .companion-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 24px;
+      color: var(--ink-4);
+    }
+
+    .drawer-item {
+      padding: 16px 0;
+      border-bottom: 1px solid var(--rule);
+    }
+    .drawer-item-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 6px;
+      color: var(--ink-4);
+      font-size: 10px;
+    }
+    .drawer-item-text,
+    .drawer-item-prose {
+      font-size: 14px;
+      line-height: 1.62;
+      color: var(--ink-2);
+    }
+
+    /* Stage 1: The Mirror (Borderless) */
+    .mirror-rows {
+      display: grid;
+      gap: 20px;
+    }
+    .mirror-item {
+      display: grid;
+      grid-template-columns: 92px 1fr;
+      gap: 18px;
+      align-items: baseline;
+      font-size: 13.5px;
+      line-height: 1.65;
+    }
+    .mirror-item .k {
+      font-size: 10px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--ink-4);
+      font-weight: 500;
+    }
+    .mirror-item .v {
+      color: var(--ink-2);
+    }
+
+    /* Lean Mirror prototype: three plain parts, label above text, nothing to click */
+    .lean-mirror {
+      display: grid;
+      gap: 30px;
+    }
+    .lean-k {
+      font-size: 10px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--ink-4);
+      font-weight: 500;
+      margin-bottom: 9px;
+    }
+    .lean-sub {
+      font-size: 11.5px;
+      color: var(--ink-3);
+      margin: 14px 0 6px;
+    }
+    .lean-sub:first-of-type {
+      margin-top: 0;
+    }
+    .lean-v,
+    .lean-list li,
+    .lean-empty,
+    .lean-status {
+      font-size: 14px;
+      line-height: 1.68;
+      color: var(--ink-2);
+    }
+    .lean-list {
+      list-style: none;
+      display: grid;
+      gap: 9px;
+    }
+    .lean-list li {
+      padding-left: 16px;
+      position: relative;
+    }
+    .lean-list li::before {
+      content: '–';
+      position: absolute;
+      left: 0;
+      color: var(--ink-4);
+    }
+    .lean-empty {
+      color: var(--ink-3);
+    }
+    .lean-checks {
+      font-size: 11.5px;
+      line-height: 1.6;
+      color: var(--ink-4);
+      padding-top: 18px;
+      border-top: 1px solid var(--rule);
+    }
+
+    .mirror-actions {
+      margin-top: 34px;
+      display: flex;
+      align-items: baseline;
+      gap: 32px;
+    }
+
+    /* Collapsed 1-Line Mirror Bar (Stage 2) */
+    .mirror-collapsed {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      padding-bottom: 14px;
+      margin-bottom: 28px;
+      border-bottom: 1px solid var(--rule);
+      color: var(--ink-4);
+      font-size: 12px;
+    }
+
+    /* Stage 2: Editor's Note (Trunk) in Clean Inter 300 + 01 / 02 / 03 Rows */
+    .editors-letter,
+    .editors-synthesis {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      font-size: 15.5px;
+      line-height: 1.68;
+      letter-spacing: -0.01em;
+      font-weight: 300;
+      color: var(--ink-2);
+      margin-bottom: 28px;
+    }
+
+    .lens-badge {
+      font-size: 10px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      font-weight: 500;
+      color: var(--ink-4);
+      white-space: nowrap;
+    }
+    .lens-badge.friction {
+      color: rgb(var(--metal));
+      text-shadow: 0 0 10px rgba(var(--metal), 0.35);
+    }
+    .lens-badge.settled {
+      color: var(--ink-3);
+    }
+
+    .pointer-rows {
+      border-top: 1px solid var(--rule);
+    }
+    .pointer-row {
+      display: grid;
+      grid-template-columns: 28px 1fr auto;
+      gap: 14px;
+      align-items: baseline;
+      padding: 14px 0;
+      border-bottom: 1px solid var(--rule);
+      color: var(--ink-3);
+      font-size: 13.5px;
+      line-height: 1.45;
+      cursor: pointer;
+      transition: color 0.3s ease;
+    }
+    .pointer-row:hover, .pointer-row.active {
+      color: var(--ink);
+    }
+    .pointer-row .num {
+      font-size: 11px;
+      color: var(--ink-4);
+      transition: color 0.3s ease;
+    }
+    .pointer-row.active .num {
+      color: rgb(var(--metal));
+      text-shadow: 0 0 10px rgba(var(--metal), 0.55);
+    }
+    .pointer-row .status-mark {
+      font-size: 11px;
+      color: var(--ink-4);
+      transition: color 0.3s ease;
+    }
+    .pointer-row.active .status-mark,
+    .pointer-row.agreed .status-mark {
+      color: rgb(var(--metal));
+    }
+
+    /* Stage 3: Single Active Margin Focus (1 Question at a Time, Zero Boxes) */
+    .pin-stage,
+    .active-pin-stage {
+      padding-top: 28px;
+    }
+    .pin-challenge {
+      font-size: 13px;
+      line-height: 1.65;
+      color: var(--ink-3);
+      margin-bottom: 14px;
+    }
+    .pin-socratic {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      font-size: 16.5px;
+      line-height: 1.58;
+      letter-spacing: -0.012em;
+      font-weight: 300;
+      color: var(--ink);
+      margin-bottom: 22px;
+    }
+    .pin-links {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 26px;
+    }
+
+    /* Borderless Craft Note & Reply Area */
+    .craft-inline {
+      margin-top: 22px;
+      padding-top: 18px;
+      border-top: 1px solid var(--rule);
+      font-size: 12.5px;
+      line-height: 1.65;
+      color: var(--ink-3);
+      display: none;
+    }
+    .craft-inline.open { display: block; }
+
+    /* jaicb Focus-Underline Input (from notes.html) */
+    .jaicb-field {
+      display: grid;
+      gap: 8px;
+      position: relative;
+      margin-top: 22px;
+    }
+    .jaicb-field span {
+      font-size: 10px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      font-weight: 500;
+      color: var(--ink-4);
+    }
+    .jaicb-field textarea {
+      width: 100%;
+      background: none;
+      border: 0;
+      border-bottom: 1px solid var(--rule);
+      color: var(--ink);
+      font: 300 15px/1.55 'Inter', sans-serif;
+      padding: 4px 0 10px;
+      resize: none;
+      outline: none;
+      field-sizing: content;
+    }
+    .jaicb-field::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 1px;
+      background: rgb(var(--metal));
+      box-shadow: 0 0 10px rgba(var(--metal), 0.5);
+      transform: scaleX(0);
+      transform-origin: left;
+      transition: transform 0.55s cubic-bezier(0.2, 0.7, 0.2, 1);
+      pointer-events: none;
+    }
+    .jaicb-field:focus-within::after {
+      transform: scaleX(1);
+    }
+
+    .resolution-bar {
+      margin-top: 22px;
+      padding-top: 18px;
+      border-top: 1px solid var(--rule);
+      font-size: 13.5px;
+      line-height: 1.65;
+      color: var(--ink-2);
+    }
+
+    /* Whisper-Quiet Ambient Corner Footer */
+    .ambient-corner {
+      position: fixed;
+      right: var(--pad);
+      bottom: 20px;
+      display: flex;
+      gap: 18px;
+      align-items: baseline;
+      color: var(--ink-3);
+      z-index: 20;
+    }
+    .metal-dot {
+      display: inline-block;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: rgb(var(--metal));
+      margin-right: 6px;
+      vertical-align: middle;
+    }
+
+    .key-popover {
+      position: fixed;
+      right: var(--pad);
+      bottom: 52px;
+      width: 340px;
+      max-width: calc(100vw - 32px);
+      background: var(--ground);
+      border: 1px solid var(--rule);
+      border-top: 1px solid rgb(var(--metal));
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.32);
+      padding: 18px 20px;
+      display: none;
+      z-index: 30;
+    }
+    html[data-surface="daylight"] .key-popover {
+      box-shadow: 0 12px 32px rgba(20, 20, 19, 0.14);
+    }
+    .key-popover.open {
+      display: block;
+    }
+    .key-popover select,
+    .key-popover input {
+      width: 100%;
+      background: var(--ground);
+      color: var(--ink);
+      border: 0;
+      border-bottom: 1px solid var(--rule);
+      font: 300 13px/1.5 'Inter', sans-serif;
+      padding: 4px 0 8px;
+      outline: none;
+      margin-top: 4px;
+    }
+    .key-popover select:focus,
+    .key-popover input:focus {
+      border-bottom-color: rgb(var(--metal));
+    }
+
+    #mir {
+      position: absolute;
+      visibility: hidden;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+      overflow-wrap: break-word;
+      top: 0;
+      left: 0;
+      pointer-events: none;
+    }
+
+    /* Tracing-paper lenses (visibly passive, zero red, zero alarms) */
+    :root {
+      --tp-silver: rgba(206, 212, 220, 0.14);
+      --tp-rose: rgba(218, 160, 148, 0.19);
+      --tp-platinum: rgba(164, 192, 216, 0.17);
+      --tp-copper: rgba(212, 164, 114, 0.19);
+      --tp-champagne: rgba(208, 194, 140, 0.17);
+      --tp-tooltip-bg: #111111;
+    }
+    html[data-surface="daylight"] {
+      --tp-silver: rgba(74, 82, 96, 0.11);
+      --tp-rose: rgba(172, 92, 78, 0.14);
+      --tp-platinum: rgba(56, 102, 138, 0.13);
+      --tp-copper: rgba(166, 104, 40, 0.14);
+      --tp-champagne: rgba(140, 122, 54, 0.15);
+      --tp-tooltip-bg: #1c1b18;
+    }
+
+    .tp-wrap {
+      margin-bottom: 26px;
+    }
+    .tp-bar {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px 12px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--rule);
+    }
+    .tp-bar-left {
+      display: flex;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 6px 10px;
+    }
+    .tp-bar-label {
+      color: var(--ink-4);
+      font-size: 10px;
+      margin-right: 4px;
+    }
+    .tp-btn {
+      color: var(--ink-3);
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      font-weight: 500;
+      padding-bottom: 2px;
+      border-bottom: 1px solid transparent;
+      transition: color 0.25s ease, border-color 0.25s ease, text-shadow 0.25s ease;
+    }
+    .tp-btn:hover {
+      color: var(--ink);
+    }
+    .tp-btn.active {
+      color: rgb(var(--metal));
+      border-bottom-color: rgba(var(--metal), 0.78);
+      text-shadow: 0 0 12px rgba(var(--metal), 0.42);
+    }
+    html[data-surface="daylight"] .tp-btn.active {
+      color: var(--ink);
+      border-bottom-color: rgb(var(--metal));
+      text-shadow: none;
+      font-weight: 600;
+    }
+    html[data-surface="daylight"] .lit:hover,
+    html[data-surface="daylight"] .lit.active {
+      text-shadow: none;
+    }
+    .tp-sep {
+      color: var(--ink-4);
+      font-size: 11px;
+      user-select: none;
+    }
+    .tp-caption-block {
+      padding: 16px 0 4px;
+    }
+    .tp-caption {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      font-size: 14.5px;
+      line-height: 1.65;
+      letter-spacing: -0.01em;
+      font-weight: 300;
+      color: var(--ink-2);
+    }
+    .tp-caption.quiet {
+      color: var(--ink-3);
+    }
+    .tp-meta-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px 18px;
+      margin-top: 10px;
+    }
+    .tp-legend {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 14px;
+      font-size: 10.5px;
+      letter-spacing: 0.06em;
+      color: var(--ink-3);
+    }
+    .tp-legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .tp-swatch {
+      display: inline-block;
+      width: 12px;
+      height: 8px;
+      border-radius: 1.5px;
+    }
+    .tp-swatch.dotted {
+      background: transparent;
+      height: 2px;
+      border-bottom: 1.5px dotted rgba(var(--metal), 0.85);
+    }
+    .tp-refresh-row {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 10px;
+      font-size: 10.5px;
+      color: var(--ink-4);
+    }
+    .tp-refresh-btn {
+      font-size: 10px;
+      color: var(--ink-3);
+    }
+    .tp-refresh-btn:hover {
+      color: rgb(var(--metal));
+    }
+    .tp-ribbon {
+      position: relative;
+      width: 100%;
+      height: 4px;
+      margin-top: 14px;
+      background: var(--rule);
+      border-radius: 2px;
+      overflow: hidden;
+      cursor: pointer;
+    }
+    .tp-ribbon-seg {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      min-width: 2px;
+      pointer-events: none;
+    }
+
+    /* Tracing-paper sheet laid directly over the draft */
+    .tp-sheet {
+      display: block;
+    }
+    .tp-para {
+      display: grid;
+      grid-template-columns: 36px 1fr;
+      gap: 18px;
+      margin-bottom: 24px;
+      align-items: baseline;
+    }
+    .tp-margin {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 6px;
+      padding-top: 3px;
+      user-select: none;
+    }
+    .tp-para-num {
+      font-size: 11px;
+      color: var(--ink-4);
+      line-height: 1;
+    }
+    .tp-share-track {
+      width: 28px;
+      height: 2px;
+      background: var(--rule);
+      border-radius: 1px;
+      overflow: hidden;
+    }
+    .tp-share-fill {
+      height: 100%;
+      background: rgba(var(--metal), 0.65);
+      border-radius: 1px;
+    }
+    .tp-prose {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      font-size: 16.5px;
+      line-height: 1.75;
+      letter-spacing: -0.012em;
+      font-weight: 300;
+      color: var(--ink-2);
+    }
+    .tp-skel-bright {
+      color: var(--ink);
+    }
+    .tp-skel-dim {
+      color: var(--ink-4);
+      transition: color 0.3s ease;
+    }
+    .tp-skel-dim:hover {
+      color: var(--ink-3);
+    }
+    .tp-tint {
+      border-radius: 2px;
+      padding: 1px 0;
+      box-decoration-break: clone;
+      -webkit-box-decoration-break: clone;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+    .tp-role-you { background: var(--tp-silver); color: var(--ink); }
+    .tp-role-I { background: var(--tp-rose); color: var(--ink); }
+    .tp-role-third { background: var(--tp-platinum); color: var(--ink); }
+    .tp-role-quoted { background: var(--tp-copper); color: var(--ink); }
+    .tp-role-unaddressed { background: transparent; color: var(--ink-2); }
+    .tp-role-look_back { background: var(--tp-platinum); color: var(--ink); }
+    .tp-role-shift { background: var(--tp-copper); color: var(--ink); }
+    .tp-role-jump_ahead { background: var(--tp-rose); color: var(--ink); }
+    .tp-role-breaks_off,
+    .tp-role-unanswered_question {
+      background: var(--tp-champagne);
+      border-bottom: 1px solid rgba(var(--metal), 0.55);
+      color: var(--ink);
+    }
+    .tp-clash-0 { background: var(--tp-copper); border-bottom: 1px solid rgba(212, 164, 114, 0.55); color: var(--ink); cursor: help; }
+    .tp-clash-1 { background: var(--tp-platinum); border-bottom: 1px solid rgba(164, 192, 216, 0.55); color: var(--ink); cursor: help; }
+    .tp-clash-2 { background: var(--tp-rose); border-bottom: 1px solid rgba(218, 160, 148, 0.55); color: var(--ink); cursor: help; }
+    .tp-clash-linked {
+      box-shadow: 0 0 0 1px rgba(var(--metal), 0.6);
+    }
+    .tp-two-way {
+      border-bottom: 1px dotted rgba(var(--metal), 0.8);
+      cursor: help;
+    }
+    .tp-two-way:hover,
+    .tp-two-way:focus {
+      outline: none;
+      border-bottom-color: rgb(var(--metal));
+    }
+    .tp-tooltip {
+      position: fixed;
+      z-index: 60;
+      max-width: 280px;
+      padding: 8px 11px;
+      background: var(--tp-tooltip-bg);
+      color: #f6f3eb;
+      border-top: 1px solid rgba(var(--metal), 0.65);
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      font-size: 12px;
+      line-height: 1.5;
+      font-weight: 300;
+      letter-spacing: -0.005em;
+      pointer-events: none;
+      opacity: 0;
+      transform: translateY(3px);
+      transition: opacity 0.18s ease, transform 0.18s ease;
+    }
+    .tp-tooltip.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Unified light-table editor: live typing directly over tracing-paper tints */
+    .lt-stage {
+      position: relative;
+      width: 100%;
+    }
+    .lt-backdrop {
+      display: none;
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      font-size: 17px;
+      line-height: 1.76;
+      letter-spacing: -0.012em;
+      font-weight: 300;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+      overflow-wrap: break-word;
+      tab-size: 2;
+      font-variant-ligatures: none;
+      color: transparent;
+      overflow: hidden;
+    }
+    .lt-stage.lt-active .lt-backdrop {
+      display: block;
+    }
+    .lt-stage.lt-active .desk-textarea {
+      position: relative;
+      z-index: 2;
+      background: transparent;
+      overflow: hidden;
+      font-variant-ligatures: none;
+      tab-size: 2;
+    }
+    .lt-stage.lt-skeleton .lt-backdrop {
+      color: var(--skel-dim);
+    }
+    .lt-stage.lt-skeleton .desk-textarea {
+      color: transparent;
+      caret-color: var(--ink);
+    }
+    .lt-stage.lt-skeleton .desk-textarea::selection {
+      background: rgba(var(--metal), 0.32);
+      color: transparent;
+    }
+    .lt-backdrop .tp-tint {
+      padding: 0;
+      margin: 0;
+      border-radius: 2px;
+      color: transparent;
+    }
+    .lt-backdrop .tp-two-way {
+      border-bottom: 1.5px dotted rgba(var(--metal), 0.85);
+      color: transparent;
+    }
+    .lt-stage.lt-skeleton .lt-backdrop .tp-skel-bright {
+      color: var(--ink);
+    }
+    .lt-stage.lt-skeleton .lt-backdrop .tp-skel-dim {
+      color: var(--skel-dim);
+    }
+
+    /* Calm list of two-way & Slips notes tucked directly under the caption */
+    .tp-notes-list {
+      margin-top: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .tp-note-row {
+      display: block;
+      text-align: left;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      font-size: 12.5px;
+      line-height: 1.55;
+      font-weight: 300;
+      color: var(--ink-3);
+      transition: color 0.2s ease;
+    }
+    .tp-note-row:hover {
+      color: var(--ink);
+    }
+    .tp-note-quote {
+      color: var(--ink-2);
+    }
+    .tp-skel-shares {
+      margin-top: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 16px;
+      font-size: 11px;
+      color: var(--ink-3);
+    }
+    .tp-skel-share-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: color 0.2s ease;
+    }
+    .tp-skel-share-item:hover {
+      color: var(--ink);
+    }
+    .tp-branch-tag {
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: rgb(var(--metal));
+    }
+
+    @media print {
+      .top, .ambient-corner, .key-popover, .manuscript-footer, .export-inline-bar, .spine, .side.yours, #deskRevisionQueue, #tracingPaperWrap, #tpTooltip, .lt-backdrop {
+        display: none !important;
+      }
+      html, body {
+        background: #ffffff !important;
+        color: #111111 !important;
+      }
+      .sky { height: 90px; min-height: 90px; }
+      .sky text { fill: #111111 !important; stroke: none !important; }
+      .horizon { background: #cccccc !important; box-shadow: none !important; }
+      .meet, .side.mine { display: block !important; padding: 24px 0 !important; }
+      .manuscript-wrap { max-width: 100% !important; }
+      .desk-textarea { color: #111111 !important; font-size: 13pt !important; line-height: 1.85 !important; }
+    }
+
+    @media (max-width: 1180px) {
+      .ambient-corner {
+        position: static;
+        justify-content: flex-end;
+        padding: 0 var(--pad) 28px;
+        margin-top: -12px;
+      }
+    }
+
+    @media (max-width: 860px) {
+      :root { --pad: 24px; }
+      .meet.table-mode, .meet.desk-companion-open, .praxis-view.active {
+        grid-template-columns: 1fr;
+      }
+      .meet .spine, .praxis-view .spine {
+        width: 100%;
+        height: 1px;
+        background: var(--rule);
+      }
+      .yours-wrap {
+        position: static;
+        max-height: none;
+        overflow: visible;
+        padding-right: 0;
+      }
+      .side.mine, .meet.table-mode .side.mine, .meet.desk-companion-open .side.mine, .meet.table-mode .side.yours, .meet.desk-companion-open .side.yours, .praxis-col {
+        padding: 36px var(--pad) 64px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- ONE QUIET TOP BAR (jaicb .top.micro) -->
+  <nav class="top micro" aria-label="Studio">
+    <div class="top-left">
+      <a href="#desk" class="home-mark" id="brandHome">untitled studio</a>
+      <div class="piece-nums" id="pieceNumsGroup" role="group" aria-label="Pieces">
+        <button class="piece-num lit" data-piece="untitled" aria-current="true" title="untitled">untitled</button>
+      </div>
+      <button class="piece-num lit" id="btnOpenNewPiece" title="New piece" aria-label="New piece">+</button>
+      <button class="piece-num lit" id="btnRenamePieceTop" title="Retitle current piece" style="color:var(--ink-3);font-size:10px;margin-left:2px;">retitle ✎</button>
+      <button class="piece-num lit" id="btnDeletePieceTop" title="Delete current piece" style="color:var(--ink-4);font-size:10px;margin-left:2px;">× piece</button>
+      <span class="new-piece-inline" id="deletePieceConfirm" role="alert" style="color:var(--ink-3);font-size:10px;">
+        <span>delete “<span id="deletePieceConfirmTitle" style="color:var(--ink)"></span>”?</span>
+        <button type="button" class="micro lit" id="btnConfirmDeletePiece" style="color:var(--ink)">confirm</button>
+        <button type="button" class="micro lit" id="btnCancelDeletePiece" style="color:var(--ink-4)">cancel</button>
+      </span>
+      <button class="piece-num lit" id="btnUndoDeletePieceTop" title="Restore deleted piece" style="display:none;color:var(--ink-3);font-size:10px;margin-left:2px;">undo ↺</button>
+      <form class="new-piece-inline" id="newPieceForm">
+        <input type="text" id="newPieceTitleInput" placeholder="piece title…" autocomplete="off" />
+        <button type="submit" class="micro lit" style="color:var(--ink)">create →</button>
+        <button type="button" class="micro lit" id="btnCancelNewPiece" aria-label="Cancel new piece" style="color:var(--ink-4)">×</button>
+      </form>
+      <form class="new-piece-inline" id="renamePieceForm">
+        <input type="text" id="renamePieceTitleInput" placeholder="new title…" autocomplete="off" />
+        <button type="submit" class="micro lit" style="color:var(--ink)">save →</button>
+        <button type="button" class="micro lit" id="btnCancelRenamePiece" aria-label="Cancel retitle" style="color:var(--ink-4)">×</button>
+      </form>
+    </div>
+    <div class="top-right">
+      <button class="nav-link lit" id="navDesk" aria-current="page" title="Your drafting page">desk</button>
+      <button class="nav-link lit" id="navTable" title="Open tracing-paper reading sheets">table</button>
+      <span id="navCompanionSep" style="color:var(--ink-4);user-select:none;" aria-hidden="true">·</span>
+      <button class="nav-link lit" id="navNotes" title="Open your notes and what changed">notes</button>
+      <button class="nav-link lit" id="navDrawer" title="Open Cut & Seed Drawer">drawer</button>
+    </div>
+  </nav>
+
+  <!-- PURE SKY & HORIZON-SEATED TITLE -->
+  <div class="sky">
+    <svg id="sv" preserveAspectRatio="xMinYMax meet">
+      <text id="nm" style="cursor:pointer" title="Click to retitle piece">untitled</text>
+    </svg>
+  </div>
+  <div class="horizon" id="horizonLine"></div>
+
+  <!-- WORKSPACE: THE DESK & THE TABLE (mine | #spine | yours) -->
+  <section class="meet" id="studioMeet">
+    <!-- LEFT / CENTER: MANUSCRIPT (mine) -->
+    <div class="side mine">
+      <div class="manuscript-wrap">
+        <span class="micro col-label" id="mineLabel" style="display:none;">mine ∙ folio</span>
+
+        <!-- Tracing-Paper Lenses Strip (quietly above the centred draft when on the table, all off by default) -->
+        <div id="tracingPaperWrap" class="tp-wrap" style="display:none;"></div>
+
+        <!-- Mode A / Unified Light-Table Drafting Surface (Modern Clean Inter 300) -->
+        <div class="lt-stage" id="lightTableStage">
+          <div class="lt-backdrop" id="lightTableBackdrop" aria-hidden="true"></div>
+          <textarea id="deskEditor" class="desk-textarea" spellcheck="true" aria-label="Manuscript" placeholder="Begin your draft here…"></textarea>
+        </div>
+
+        <!-- Sequence-Aligned Version Diff Surface -->
+        <div id="diffSurface" class="diff-surface" style="display:none;"></div>
+
+        <!-- Quiet Footer: Version Switcher, Compare, Export, Margin Toggles (Drawer / Notes), and Tracing-Paper Table Invitation -->
+        <div class="manuscript-footer micro">
+          <div class="version-group">
+            <div id="versionList" style="display:inline-flex;gap:10px;align-items:baseline;"></div>
+            <button class="lit" id="btnNewVersion" style="color:var(--ink-3)" title="Save new version snapshot" aria-label="Save new version snapshot">+</button>
+            <button class="lit" id="btnToggleDiff" style="display:none;color:var(--ink-3)">compare</button>
+            <button class="lit" id="btnDeleteVersion" style="display:none;color:var(--ink-4)" title="Delete current version" aria-label="Delete current version">×</button>
+            <button class="lit" id="btnUndoDeleteVersion" style="display:none;color:var(--ink-3)" title="Restore deleted version">undo ↺</button>
+            <span id="wordCountLabel" style="color:var(--ink-4)"></span>
+            <button class="lit" id="btnToggleExport" style="color:var(--ink-4)" title="Export or verify local backup">export ↗</button>
+          </div>
+          <div class="desk-actions-group">
+            <button class="companion-toggle lit" id="btnCompanionDrawer" title="Open Cut & Seed Drawer">drawer</button>
+            <button class="companion-toggle lit" id="btnCompanionNotes" title="Your own notes for this version, and what changed since the last one">notes</button>
+            <button class="lit" id="btnInviteTable" style="color:var(--ink)">put on the table →</button>
+          </div>
+        </div>
+
+        <!-- Whisper-Quiet Export & Auto-Backup Bar (Hidden unless `export ↗` clicked) -->
+        <div class="export-inline-bar micro" id="exportInlineBar">
+          <div style="display:flex;gap:20px;align-items:baseline;flex-wrap:wrap;">
+            <span style="color:var(--ink-4)">export clean copy:</span>
+            <button class="lit" id="btnExportRTF" style="color:var(--ink)">standard manuscript (.rtf) ↗</button>
+            <button class="lit" id="btnExportMD" style="color:var(--ink-2)">markdown (.md) ↗</button>
+            <button class="lit" id="btnExportPrint" style="color:var(--ink-3)">print / pdf ↗</button>
+          </div>
+          <div style="display:flex;gap:14px;align-items:baseline;">
+            <span id="backupStatusLabel" style="color:var(--ink-4);font-size:10px;text-transform:none;letter-spacing:0.04em;">✓ auto-backed up to backups/</span>
+            <button class="lit" id="btnCloseExportBar" aria-label="Close export bar" style="color:var(--ink-4)">×</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- VERTICAL SPINE -->
+    <div class="spine" id="spine"></div>
+
+    <!-- RIGHT: QUIET DESK COMPANIONS (Drawer / Notes & What Changed) -->
+    <div class="side yours" id="tableMarginSide">
+      <div class="yours-wrap">
+        <div id="deskCompanionWrap" style="display:none;"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- WHISPER-QUIET AMBIENT CORNER -->
+  <div class="ambient-corner micro">
+    <button class="lit" id="btnToggleKeyPopover" title="AI key for reading sheets"><span id="llmModeLabel">ai key (add)</span></button>
+    <button class="lit" id="btnCycleMetal" title="Accent colour (click to cycle)"><span class="metal-dot" aria-hidden="true"></span><span id="metalLabel">silver</span></button>
+    <button class="lit" id="btnToggleSurface" title="Switch to cream daylight theme" aria-label="Switch to cream daylight theme">☾ dark</button>
+  </div>
+
+  <form class="key-popover" id="keyPopoverForm">
+    <div class="micro" style="color:var(--ink-2);margin-bottom:10px;display:flex;justify-content:space-between;align-items:baseline;">
+      <span>ai key for reading sheets</span>
+      <button type="button" class="micro lit" id="btnCloseKeyPopover" aria-label="Close AI key settings" style="color:var(--ink-3)">×</button>
+    </div>
+    <p style="font-size:12px;line-height:1.55;color:var(--ink-3);margin-bottom:14px;">
+      Drafting and Skeleton work offline with no key. Add your own key here to run Voices, Time, Open ends, Slips, and change write-ups — nothing runs until you ask.
+    </p>
+    <label class="micro" style="color:var(--ink-3);display:block;margin-bottom:12px;">
+      service
+      <select id="llmProviderSelect">
+        <option value="gemini">Google Gemini</option>
+        <option value="anthropic">Anthropic Claude</option>
+        <option value="openai">OpenAI</option>
+        <option value="local">Local model (Ollama)</option>
+      </select>
+    </label>
+    <label class="micro" id="llmKeyRow" style="color:var(--ink-3);display:block;margin-bottom:12px;">
+      your key (kept locally on this computer)
+      <input type="password" id="llmApiKeyInput" placeholder="paste your key here…" autocomplete="off" />
+    </label>
+    <div style="margin-bottom:14px;">
+      <div class="micro" style="color:var(--ink-3);display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px;">
+        <label for="llmCustomModelInput">model</label>
+        <button type="button" class="micro lit" id="btnFetchLiveModels" style="color:var(--ink-3);font-size:10px;">list models ↺</button>
+      </div>
+      <input type="text" id="llmCustomModelInput" list="llmLiveModelsList" placeholder="model name or click list models ↺" autocomplete="off" style="width:100%;background:transparent;border:none;border-bottom:1px solid var(--rule);color:var(--ink);font:300 12px/1.6 'Inter', sans-serif;padding:4px 0;outline:none;" />
+      <datalist id="llmLiveModelsList"></datalist>
+      <div id="llmDiscoveredModels" style="display:none;margin-top:8px;max-height:96px;overflow-y:auto;line-height:1.7;"></div>
+    </div>
+    <div class="micro" style="display:flex;flex-direction:column;gap:8px;">
+      <button type="submit" class="lit" style="color:var(--ink);text-align:left;white-space:nowrap;">save &amp; check key →</button>
+      <span id="llmKeySavedStatus" style="color:rgb(var(--metal));font-size:11px;text-transform:none;letter-spacing:0.01em;line-height:1.45;min-height:14px;"></span>
+    </div>
+  </form>
+
+  <div id="mir" aria-hidden="true"></div>
+
+  <script>
+    // =========================================================================
+    // 1. jaicb LIGHT PHYSICS: METALS, HORIZON SEATING & SPARKLE/PULSE ENGINE
+    // =========================================================================
+    const METALS = {
+      silver: '192,192,192',
+      platinum: '229,228,226',
+      'rose-gold': '183,110,121',
+      copper: '184,115,51'
+    };
+    const METALS_DAYLIGHT = {
+      silver: '74,80,90',
+      platinum: '70,74,72',
+      'rose-gold': '138,58,72',
+      copper: '138,74,24'
+    };
+    const METAL_KEYS = Object.keys(METALS);
+    let currentMetalIdx = 0;
+
+    function syncMetalVar() {
+      const key = METAL_KEYS[currentMetalIdx] || 'silver';
+      const isDay = document.documentElement.dataset.surface === 'daylight';
+      const rgb = (isDay ? METALS_DAYLIGHT[key] : METALS[key]) || METALS.silver;
+      document.documentElement.style.setProperty('--metal', rgb);
+    }
+
+    function applyMetal(key) {
+      if (!METALS[key]) key = 'silver';
+      currentMetalIdx = Math.max(0, METAL_KEYS.indexOf(key));
+      document.documentElement.dataset.metal = key;
+      syncMetalVar();
+      const lbl = document.getElementById('metalLabel');
+      if (lbl) lbl.textContent = key;
+      const btn = document.getElementById('btnCycleMetal');
+      if (btn) btn.title = `Accent colour: ${key} (click to cycle)`;
+      try { localStorage.setItem('studio_metal', key); } catch (_) {}
+    }
+
+    function applySurface(surface) {
+      const next = surface === 'daylight' ? 'daylight' : 'obsidian';
+      document.documentElement.dataset.surface = next;
+      syncMetalVar();
+      const btn = document.getElementById('btnToggleSurface');
+      if (btn) {
+        btn.textContent = next === 'obsidian' ? '☾ dark' : '☀ light';
+        btn.title = next === 'obsidian' ? 'Switch to cream daylight theme' : 'Switch to dark obsidian theme';
+        btn.setAttribute('aria-label', btn.title);
+      }
+      if (window._reseatHorizon) window._reseatHorizon();
+      try { localStorage.setItem('studio_surface', next); } catch (_) {}
+    }
+
+    function seatOnHorizon(svgId, textId, ratio, narrowRatio) {
+      const sv = document.getElementById(svgId);
+      const t = document.getElementById(textId);
+      if (!sv || !t) return;
+      const c = document.createElement('canvas').getContext('2d');
+      const go = () => {
+        const W = sv.clientWidth || window.innerWidth;
+        const H = sv.clientHeight || 190;
+        const pad = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--pad')) || 64;
+        const r = (narrowRatio && window.innerWidth <= 860) ? narrowRatio : ratio;
+        const maxTitleH = Math.max(68, H - 78);
+        let fs = Math.min(W * r, maxTitleH * 0.92);
+        const titleTxt = t.textContent || 'untitled';
+        const availW = Math.max(180, W - pad * 2);
+        c.font = `300 ${fs}px Inter, system-ui, sans-serif`;
+        // Account for -0.05em tracking on SVG horizon text
+        const measuredW = Math.max(1, c.measureText(titleTxt).width - Math.max(0, titleTxt.length - 1) * fs * 0.045);
+        if (measuredW > availW) {
+          fs = Math.max(26, fs * (availW / measuredW) * 0.97);
+          c.font = `300 ${fs}px Inter, system-ui, sans-serif`;
+        }
+        const base = (titleTxt || 'o').replace(/[gjpqy,;]/g, '') || 'o';
+        const d = Math.max(0, c.measureText(base).actualBoundingBoxDescent || fs * 0.04);
+        t.style.strokeWidth = Math.max(2.5, fs * 0.035) + 'px';
+        t.setAttribute('font-size', fs);
+        t.setAttribute('x', pad - fs * 0.04);
+        t.setAttribute('y', H - d - Math.max(2, fs * 0.012));
+        sv.setAttribute('viewBox', `0 0 ${W} ${H}`);
+      };
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(go);
+      window.addEventListener('resize', go);
+      go();
+      window._reseatHorizon = go;
+    }
+
+    (function() {
+      const RM = window.matchMedia('(prefers-reduced-motion:reduce)').matches;
+      const COARSE = window.matchMedia('(pointer:coarse)').matches;
+      window.fizz = function() {};
+      window.travel = function(p, d, cb) { cb && cb(); };
+      if (RM) return;
+      const cv = document.createElement('canvas');
+      cv.setAttribute('aria-hidden', 'true');
+      cv.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:9999';
+      const ctx = cv.getContext('2d');
+      let P = [], T = [], dpr = 1, raf = 0;
+      const metal = () => getComputedStyle(document.documentElement).getPropertyValue('--metal').trim() || '192,192,192';
+      const size = () => {
+        dpr = window.devicePixelRatio || 1;
+        cv.width = window.innerWidth * dpr;
+        cv.height = window.innerHeight * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      };
+      window.addEventListener('resize', size);
+      document.body.appendChild(cv);
+      size();
+      const tick = () => { if (!raf) raf = requestAnimationFrame(draw); };
+      if (!COARSE) {
+        window.addEventListener('mousemove', e => {
+          P.push({ x: e.clientX, y: e.clientY, s: Math.random() * 3.5 + 1.8, t: performance.now(), life: 520 });
+          if (P.length > 14) P.shift();
+          tick();
+        });
+      }
+      window.fizz = function(x, y, n = 3, c) {
+        const now = performance.now();
+        for (let i = 0; i < n; i++) {
+          const a = -Math.PI / 2 + (Math.random() - 0.5) * 2.2;
+          const v = 14 + Math.random() * 22;
+          P.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 6, s: Math.random() * 3 + 1.5, t: now, life: 620 + Math.random() * 240, c: c || metal() });
+        }
+        tick();
+      };
+      window.travel = function(pts, ms, cb) {
+        const L = [];
+        let tot = 0;
+        for (let i = 1; i < pts.length; i++) {
+          const d = Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
+          L.push(d);
+          tot += d;
+        }
+        T.push({ pts, L, tot, t0: performance.now(), ms, cb, c: metal(), last: 0 });
+        tick();
+      };
+      const at = (tr, u) => {
+        let d = u * tr.tot;
+        for (let i = 0; i < tr.L.length; i++) {
+          if (d <= tr.L[i] || i === tr.L.length - 1) {
+            const k = tr.L[i] ? Math.min(1, d / tr.L[i]) : 1;
+            const a = tr.pts[i], b = tr.pts[i + 1];
+            return { x: a.x + (b.x - a.x) * k - window.scrollX, y: a.y + (b.y - a.y) * k - window.scrollY };
+          }
+          d -= tr.L[i];
+        }
+        return { x: tr.pts[0].x - window.scrollX, y: tr.pts[0].y - window.scrollY };
+      };
+      const ease = t => t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+      function draw(now) {
+        ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+        for (const tr of T) {
+          const u = Math.min(1, (now - tr.t0) / tr.ms), e = ease(u), h = at(tr, e);
+          if (now - tr.last > 14) {
+            tr.last = now;
+            P.push({ x: h.x, y: h.y, s: Math.random() * 3.5 + 2.2, t: now, life: 580, c: tr.c });
+          }
+          const g = ctx.createRadialGradient(h.x, h.y, 0, h.x, h.y, 12);
+          g.addColorStop(0, 'rgba(255,255,255,0.95)');
+          g.addColorStop(0.35, `rgba(${tr.c},0.75)`);
+          g.addColorStop(1, `rgba(${tr.c},0)`);
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.arc(h.x, h.y, 12, 0, 7);
+          ctx.fill();
+          if (u >= 1) {
+            tr.done = true;
+            tr.cb && tr.cb();
+          }
+        }
+        T = T.filter(t => !t.done);
+        P = P.filter(p => now - p.t < p.life);
+        for (const p of P) {
+          const k = (now - p.t) / p.life;
+          const x = p.x + (p.vx || 0) * k;
+          const y = p.y + (p.vy || 0) * k;
+          const r = Math.max(0.4, p.s * (1 - 0.7 * k) / 2 * 1.6);
+          const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+          const c = p.c || metal();
+          g.addColorStop(0, `rgba(${c},${0.85 * (1 - k)})`);
+          g.addColorStop(1, `rgba(${c},0)`);
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.arc(x, y, r, 0, 7);
+          ctx.fill();
+        }
+        raf = (P.length || T.length) ? requestAnimationFrame(draw) : 0;
+      }
+    })();
+
+    function pulseAlongSpine(sourceEl, targetEl, duration = 1100, onLand) {
+      if (!sourceEl || !targetEl || !window.travel) {
+        onLand && onLand();
+        return;
+      }
+      const rect = el => {
+        const r = el.getBoundingClientRect();
+        return { x: r.left + window.scrollX, y: r.top + window.scrollY, w: r.width, h: r.height };
+      };
+      const s = rect(sourceEl);
+      const t = rect(targetEl);
+      const sp = rect(document.getElementById('spine'));
+      const hz = rect(document.getElementById('horizonLine'));
+      const start = { x: s.x + s.w * 0.5, y: s.y + s.h * 0.5 };
+      const land = { x: t.x + Math.min(48, t.w * 0.25), y: t.y + t.h * 0.5 };
+      const sx = sp.x || (window.innerWidth * 0.52);
+      const hy = hz.y || 180;
+      const pts = [start, { x: sx, y: start.y }, { x: sx, y: hy }, { x: land.x, y: hy }, land];
+      window.travel(pts, duration, () => {
+        targetEl.classList.remove('glint');
+        void targetEl.offsetWidth;
+        targetEl.classList.add('glint');
+        window.fizz(land.x - window.scrollX, land.y - window.scrollY, 5);
+        onLand && onLand();
+      });
+    }
+
+    function attachCaretFizz(el) {
+      const mir = document.getElementById('mir');
+      if (!el || !mir || el.dataset.fizzBound) return;
+      el.dataset.fizzBound = '1';
+      function getCaretCoords(inputEl) {
+        const cs = getComputedStyle(inputEl);
+        const r = inputEl.getBoundingClientRect();
+        for (const p of ['fontFamily', 'fontSize', 'fontWeight', 'letterSpacing', 'lineHeight', 'paddingTop', 'paddingLeft', 'paddingRight', 'boxSizing']) {
+          mir.style[p] = cs[p];
+        }
+        mir.style.width = r.width + 'px';
+        mir.style.whiteSpace = 'pre-wrap';
+        mir.textContent = inputEl.value.slice(0, inputEl.selectionEnd);
+        const s = document.createElement('span');
+        s.textContent = '\u200b';
+        mir.appendChild(s);
+        const x = r.left + s.offsetLeft - inputEl.scrollLeft;
+        const y = r.top + s.offsetTop - inputEl.scrollTop + parseFloat(cs.lineHeight || '28') * 0.55;
+        return { x, y };
+      }
+      el.addEventListener('input', e => {
+        if (e.inputType && !/^insert/.test(e.inputType)) return;
+        try {
+          const c = getCaretCoords(el);
+          window.fizz(c.x + 2, c.y, 2);
+        } catch (_) {}
+      });
+    }
+
+    function formatVersionPill(v) {
+      const m = String(v || 'v1').match(/^v?0*(\d+)$/i);
+      return m ? `v${parseInt(m[1], 10)}` : String(v);
+    }
+
+    // Honorific & ellipsis-safe fallback sentence parser (matches H1a)
+    function parseRawToParagraphs(rawText) {
+      const blocks = (rawText || '').trim().split(/\n\s*\n/).filter(Boolean);
+      return blocks.map((b, pIdx) => {
+        const pId = `P${pIdx + 1}`;
+        const num = String(pIdx + 1).padStart(2, '0');
+        const masked = b.trim()
+          .replace(/\b(Mr|Mrs|Ms|Dr|Prof|St|Jr|Sr|vs|etc)\./gi, '$1\u0000')
+          .replace(/(\.\.\.|…)(\s+[a-z"“”])/g, '\u0001$2')
+          .replace(/(\.\.\.|…)(["”]\s+[A-Z])/g, '\u0001$2');
+        const rawSents = masked.match(/[^.!?…]+(?:[.!?…]+["”']?|$)/g) || [masked];
+        const sents = rawSents
+          .map(s => s.replace(/\u0000/g, '.').replace(/\u0001/g, '…').trim())
+          .filter(Boolean)
+          .map((sText, sIdx) => ({
+            id: `${pId}.S${sIdx + 1}`,
+            text: sText
+          }));
+        return { id: pId, num, sents };
+      });
+    }
+
+    // Longest Common Subsequence (LCS) alignment for sequence-aware prose diffing
+    function lcsAlign(oldArr, newArr, eqFn) {
+      const m = oldArr.length;
+      const n = newArr.length;
+      const dp = Array.from({ length: m + 1 }, () => new Int32Array(n + 1));
+      for (let i = m - 1; i >= 0; i--) {
+        for (let j = n - 1; j >= 0; j--) {
+          if (eqFn(oldArr[i], newArr[j])) {
+            dp[i][j] = 1 + dp[i + 1][j + 1];
+          } else {
+            dp[i][j] = Math.max(dp[i + 1][j], dp[i][j + 1]);
+          }
+        }
+      }
+      const ops = [];
+      let i = 0, j = 0;
+      while (i < m && j < n) {
+        if (eqFn(oldArr[i], newArr[j])) {
+          ops.push({ type: 'same', oldItem: oldArr[i], newItem: newArr[j], oldIdx: i, newIdx: j });
+          i++; j++;
+        } else if (dp[i + 1][j] >= dp[i][j + 1]) {
+          ops.push({ type: 'cut', oldItem: oldArr[i], oldIdx: i });
+          i++;
+        } else {
+          ops.push({ type: 'add', newItem: newArr[j], newIdx: j });
+          j++;
+        }
+      }
+      while (i < m) { ops.push({ type: 'cut', oldItem: oldArr[i], oldIdx: i }); i++; }
+      while (j < n) { ops.push({ type: 'add', newItem: newArr[j], newIdx: j }); j++; }
+      return ops;
+    }
+
+    function paraWordOverlap(a, b) {
+      const wa = new Set((a.toLowerCase().match(/[a-z']+/g) || []).filter(w => w.length > 2));
+      const wb = new Set((b.toLowerCase().match(/[a-z']+/g) || []).filter(w => w.length > 2));
+      if (!wa.size || !wb.size) return 0;
+      let hit = 0;
+      wa.forEach(w => { if (wb.has(w)) hit++; });
+      return hit / Math.min(wa.size, wb.size);
+    }
+
+    function escapeHtml(s) {
+      return String(s || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // Sequence-aligned paragraph & sentence diff renderer with version selector and 1-click paragraph restore.
+    // With opts.readOnly (the Table in the versions-and-notes prototype) it only shows: no restore, no selector.
+    function buildDiffHtml(oldText, newText, compareVLabel, currentVLabel, allPrevVersions, opts) {
+      const readOnly = Boolean(opts && opts.readOnly);
+      const restoreBtn = html => (readOnly ? '' : html);
+      const oldParas = (oldText || '').trim().split(/\n\s*\n/).map(s => s.trim()).filter(Boolean);
+      const newParas = (newText || '').trim().split(/\n\s*\n/).map(s => s.trim()).filter(Boolean);
+      const splitSents = txt => parseRawToParagraphs(txt)[0]?.sents.map(s => s.text) || [txt];
+
+      const rawOps = lcsAlign(oldParas, newParas, (a, b) => a === b || paraWordOverlap(a, b) >= 0.42);
+      const rows = [];
+      let addedWords = 0, cutWords = 0;
+
+      rawOps.forEach(op => {
+        if (op.type === 'same') {
+          const o = op.oldItem;
+          const n = op.newItem;
+          if (o === n) {
+            rows.push(`<p>${escapeHtml(n)}</p>`);
+          } else {
+            const oSents = splitSents(o);
+            const nSents = splitSents(n);
+            const sOps = lcsAlign(oSents, nSents, (sa, sb) => sa.trim() === sb.trim());
+            const sOut = sOps.map(sop => {
+              if (sop.type === 'same') return escapeHtml(sop.newItem);
+              if (sop.type === 'cut') {
+                cutWords += (sop.oldItem.match(/\S+/g) || []).length;
+                return `<span class="diff-cut">${escapeHtml(sop.oldItem)}</span>`;
+              }
+              addedWords += (sop.newItem.match(/\S+/g) || []).length;
+              return `<span class="diff-add">${escapeHtml(sop.newItem)}</span>`;
+            });
+            rows.push(`
+              <p>
+                ${sOut.join(' ')}
+                ${restoreBtn(`<button class="micro lit diff-restore-btn" data-restore-mode="replace" data-new-idx="${op.newIdx}" data-old-text="${encodeURIComponent(o)}" style="margin-left:10px;color:var(--ink-4);font-size:10px;" title="Restore ${compareVLabel || 'prior'} paragraph">restore ↺</button>`)}
+              </p>
+            `);
+          }
+        } else if (op.type === 'cut') {
+          cutWords += (op.oldItem.match(/\S+/g) || []).length;
+          rows.push(`
+            <p>
+              <span class="diff-cut">${escapeHtml(op.oldItem)}</span>
+              ${restoreBtn(`<button class="micro lit diff-restore-btn" data-restore-mode="insert" data-old-idx="${op.oldIdx}" data-old-text="${encodeURIComponent(op.oldItem)}" style="margin-left:10px;color:var(--ink-4);font-size:10px;" title="Restore deleted paragraph into ${currentVLabel || 'draft'}">restore ↺</button>`)}
+            </p>
+          `);
+        } else if (op.type === 'add') {
+          addedWords += (op.newItem.match(/\S+/g) || []).length;
+          rows.push(`<p><span class="diff-add">${escapeHtml(op.newItem)}</span></p>`);
+        }
+      });
+
+      const vBtns = (allPrevVersions || []).map(v => `
+        <button class="v-btn lit ${v === compareVLabel ? 'active' : ''}" data-diff-target="${v}">${v}</button>
+      `).join('');
+
+      const headerHtml = readOnly ? `
+        <div class="diff-header micro">
+          <span style="color:var(--ink-3)">${currentVLabel || 'this version'} against ${compareVLabel || 'the one before'} · struck through = cut · underlined = added</span>
+          <span style="color:var(--ink-4)">+${addedWords} / −${cutWords} words</span>
+        </div>
+      ` : `
+        <div class="diff-header micro">
+          <div style="display:flex;align-items:baseline;gap:12px;">
+            <span style="color:var(--ink-3)">comparing ${currentVLabel || 'current'} against</span>
+            <div style="display:inline-flex;gap:8px;">${vBtns}</div>
+          </div>
+          <div style="display:flex;align-items:baseline;gap:16px;">
+            <span style="color:var(--ink-4)">+${addedWords} / −${cutWords} words</span>
+            <button class="lit" id="btnCloseDiffHeader" style="color:var(--ink-3)">return to draft ×</button>
+          </div>
+        </div>
+      `;
+      return headerHtml + rows.join('');
+    }
+
+
+    // =========================================================================
+    // 2. INITIAL CLEAN WORKSPACE STATE (Hydrated by Live Disk API on Load)
+    // =========================================================================
+    function createEmptyPieceState(slug, title) {
+      return {
+        slug: slug || 'untitled',
+        title: (title || slug || 'untitled').toLowerCase(),
+        version_id: 'v1',
+        versions: ['v1'],
+        version_texts: { v1: '' },
+        version_changes: {},
+        version_lenses: {},
+        version_notes: {},
+        seeds: [],
+        paragraphs: []
+      };
+    }
+
+    const STUDIO_DATA = {
+      pieces: {
+        'untitled': createEmptyPieceState('untitled', 'untitled')
+      }
+    };
+
+    // =========================================================================
+    // 3. FILE-FIRST BACKEND HYDRATION & PERSISTENCE HELPERS
+    // =========================================================================
+    let currentSlug = 'untitled';
+    let diffMode = false;
+    let compareTargetVersion = null;
+    let deskMarginMode = null; // null | 'drawer' | 'notes'
+    let exportBarOpen = false;
+    let lastDeletedVersion = null;
+    let lastDeletedPiece = null;
+    let draftDirty = false;
+    let autoSaveTimer = null;
+    let llmConfigured = false;
+    let notesDirtyKey = null; // "slug:version" of a note typed but not yet saved
+    let notesSaveTimer = null;
+    const TRACING_LENSES = [
+      { id: 'skeleton', label: 'Skeleton', poweredBy: 'code' },
+      { id: 'voices', label: 'Voices', poweredBy: 'llm' },
+      { id: 'time', label: 'Time', poweredBy: 'llm' },
+      { id: 'open_ends', label: 'Open ends', poweredBy: 'llm' },
+      { id: 'slips', label: 'Slips', poweredBy: 'llm' }
+    ];
+    let activeTracingLens = null;     // all five tracing-paper lenses stay off until clicked
+    let tracingLensLoading = null;    // single-lens refresh in flight
+    let tracingLensError = null;      // quiet message if key/network unavailable
+    let skeletonLensCache = {};       // keyed by slug:version:length:head
+    let tableLensesOpen = false;      // unified centred tracing-paper strip open over live draft
+    let tableFrozenVersion = null;    // version frozen on "put on the table" (arms auto-branch on first edit)
+    let tableFrozenText = '';         // exact text frozen onto tableFrozenVersion
+    let tableBranchedFrom = null;     // e.g. 'v1' once auto-branched into 'v2'
+    let bundleLoading = false;        // true while 1-shot bundled lens read runs
+    let bundleError = null;           // quiet message if bundled read failed
+    let autoBranchInFlight = false;   // prevents double snapshot while first-edit branch persists
+    let lastEditorText = '';          // previous editor value for live offset-sliding while typing
+    let changeNoteFeedback = null;    // quiet inline status for Notes "what changed" (small edit / missing key / error)
+    let bundleNeedsKey = false;       // true when missing AI key blocked LLM sheets
+    const CUT_SHORTCUT = /Mac|iPhone|iPad/i.test(navigator.platform || '') ? '⌘⇧X' : 'Ctrl+Shift+X';
+
+    function closeTransientPopovers() {
+      document.getElementById('keyPopoverForm')?.classList.remove('open');
+      document.getElementById('deletePieceConfirm')?.classList.remove('open');
+      document.getElementById('renamePieceForm')?.classList.remove('open');
+      document.getElementById('newPieceForm')?.classList.remove('open');
+    }
+
+    function resetTableOverlayState() {
+      tableLensesOpen = false;
+      tableFrozenVersion = null;
+      tableFrozenText = '';
+      tableBranchedFrom = null;
+      activeTracingLens = null;
+      tracingLensLoading = null;
+      tracingLensError = null;
+      bundleLoading = false;
+      bundleError = null;
+      bundleNeedsKey = false;
+      changeNoteFeedback = null;
+      hideTracingTooltip();
+      clearLightTableBackdrop();
+    }
+
+    function getPiece() { return STUDIO_DATA.pieces[currentSlug]; }
+    function paragraphsToRawText(paras) { return (paras || []).map(p => p.sents.map(s => s.text).join(' ')).join('\n\n'); }
+
+    function promptBYOKIfNeeded(errObj) {
+      const pop = document.getElementById('keyPopoverForm');
+      const statusEl = document.getElementById('llmKeySavedStatus');
+      const keyInp = document.getElementById('llmApiKeyInput');
+      if (pop) pop.classList.add('open');
+      if (statusEl && errObj && errObj.message) {
+        statusEl.textContent = errObj.message;
+      }
+      if (keyInp) keyInp.focus();
+    }
+
+    async function apiPost(path, payload) {
+      try {
+        const res = await fetch(path, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json().catch(() => null);
+        if (!res.ok) {
+          return {
+            __error: true,
+            status: res.status,
+            error: (data && data.error) || 'REQUEST_FAILED',
+            message: (data && (data.message || data.error)) || `Request failed (${res.status})`,
+            llm: data && data.llm
+          };
+        }
+        return data;
+      } catch (err) {
+        return {
+          __error: true,
+          status: 0,
+          error: 'NETWORK_ERROR',
+          message: 'Lost connection while waiting for a reply (the AI model may have taken too long). Click try again, or switch to a faster model in the bottom-right ai key menu.'
+        };
+      }
+    }
+
+    async function apiGet(path) {
+      try {
+        const res = await fetch(path, { cache: 'no-store' });
+        if (!res.ok) return null;
+        return await res.json();
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function applyServerPieceData(slug, pdata) {
+      if (!pdata || pdata.__error) return;
+      const existing = STUDIO_DATA.pieces[slug] || createEmptyPieceState(slug, pdata.title || slug.replace(/-/g, ' '));
+
+      const vLabels = (pdata.version_labels && pdata.version_labels.length)
+        ? pdata.version_labels
+        : (pdata.versions || ['v001']).map(formatVersionPill);
+      const activeV = pdata.version_label || formatVersionPill(pdata.version_id || vLabels[vLabels.length - 1]);
+
+      existing.slug = slug;
+      existing.title = pdata.title || existing.title;
+      existing.versions = vLabels;
+      existing.version_id = activeV;
+
+      if (pdata.version_texts) {
+        Object.entries(pdata.version_texts).forEach(([k, val]) => {
+          existing.version_texts[formatVersionPill(k)] = (val || '').trim();
+        });
+      }
+      if (typeof pdata.text === 'string') {
+        existing.version_texts[activeV] = pdata.text.trim();
+      }
+
+      if (Array.isArray(pdata.seeds)) {
+        existing.seeds = pdata.seeds.map(s => ({ ...s }));
+      }
+
+      if (pdata.version_changes && typeof pdata.version_changes === 'object') {
+        existing.version_changes = existing.version_changes || {};
+        Object.entries(pdata.version_changes).forEach(([k, val]) => {
+          if (val && typeof val === 'object') {
+            existing.version_changes[formatVersionPill(k)] = { ...val };
+          }
+        });
+      }
+      if (pdata.version_lenses && typeof pdata.version_lenses === 'object') {
+        existing.version_lenses = existing.version_lenses || {};
+        Object.entries(pdata.version_lenses).forEach(([k, val]) => {
+          const label = formatVersionPill(k);
+          const incoming = val && typeof val === 'object' ? val : {};
+          const cur = existing.version_lenses[label];
+          // Preserve in-memory cloned/shifted lenses when disk has no saved sheets for this version yet.
+          if (Object.keys(incoming).length > 0 || !cur || Object.keys(cur).length === 0) {
+            existing.version_lenses[label] = { ...incoming };
+          }
+        });
+      }
+      if (pdata.version_notes && typeof pdata.version_notes === 'object') {
+        // The writer's own notes, one per version. While a note is being typed the screen's copy is the newer one.
+        existing.version_notes = existing.version_notes || {};
+        Object.entries(pdata.version_notes).forEach(([k, val]) => {
+          const label = formatVersionPill(k);
+          if (!(notesDirtyKey === `${slug}:${label}`)) existing.version_notes[label] = val || '';
+        });
+      }
+
+      if (pdata.cold_profile && Array.isArray(pdata.cold_profile.paragraphs) && pdata.cold_profile.paragraphs.length) {
+        existing.paragraphs = pdata.cold_profile.paragraphs.map((para, idx) => ({
+          id: para.paragraph_id,
+          num: para.num || String(idx + 1).padStart(2, '0'),
+          sents: (para.sentences || []).map(s => ({
+            id: s.sentence_id,
+            text: s.text
+          }))
+        }));
+      } else {
+        existing.paragraphs = parseRawToParagraphs(existing.version_texts[activeV] || '');
+      }
+
+      STUDIO_DATA.pieces[slug] = existing;
+    }
+
+    async function flushDraftSave() {
+      if (autoSaveTimer) {
+        clearTimeout(autoSaveTimer);
+        autoSaveTimer = null;
+      }
+      const p = getPiece();
+      const ed = document.getElementById('deskEditor');
+      if (!p || !ed || !draftDirty || diffMode) return;
+      const text = ed.value;
+      p.version_texts[p.version_id] = text;
+      p.paragraphs = parseRawToParagraphs(text);
+      draftDirty = false;
+      const saved = await apiPost('/api/save', {
+        slug: currentSlug,
+        version: p.version_id,
+        text,
+        snapshot: false
+      });
+      if (saved && !saved.__error) {
+        applyServerPieceData(currentSlug, saved);
+      }
+    }
+
+    function scheduleAutoSave() {
+      draftDirty = true;
+      if (autoSaveTimer) clearTimeout(autoSaveTimer);
+      autoSaveTimer = setTimeout(() => {
+        flushDraftSave();
+      }, 550);
+    }
+
+    function renderDiscoveredModels(models) {
+      const dl = document.getElementById('llmLiveModelsList');
+      const box = document.getElementById('llmDiscoveredModels');
+      const customInp = document.getElementById('llmCustomModelInput');
+      if (!dl || !box) return;
+      if (!Array.isArray(models) || models.length === 0) {
+        dl.innerHTML = '';
+        box.style.display = 'none';
+        box.innerHTML = '';
+        return;
+      }
+      dl.innerHTML = models.map(m => `<option value="${escapeHtml(m)}"></option>`).join('');
+      box.style.display = 'block';
+      box.innerHTML = `<span class="micro" style="color:var(--ink-4);font-size:9.5px;display:block;margin-bottom:3px;">live models on key (click to select):</span>` +
+        models.map(m => `<button type="button" class="micro lit" data-pick-model="${escapeHtml(m)}" style="color:var(--ink-2);font-size:10.5px;margin-right:10px;text-transform:none;letter-spacing:0.02em;">${escapeHtml(m)}</button>`).join(' ');
+      box.querySelectorAll('[data-pick-model]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (customInp) customInp.value = btn.dataset.pickModel;
+          const statusEl = document.getElementById('llmKeySavedStatus');
+          if (statusEl) statusEl.textContent = `selected ${btn.dataset.pickModel}`;
+        });
+      });
+    }
+
+    function applyServerLLMStatus(llm) {
+      if (!llm) return;
+      llmConfigured = Boolean(llm.is_configured);
+      const lbl = document.getElementById('llmModeLabel');
+      const sel = document.getElementById('llmProviderSelect');
+      const customInp = document.getElementById('llmCustomModelInput');
+      const inp = document.getElementById('llmApiKeyInput');
+      const prov = llm.active_provider || llm.configured_provider || 'gemini';
+      const model = llm.active_model || llm.model || llm.configured_model || '';
+      if (lbl) {
+        lbl.textContent = llmConfigured
+          ? `ai · ${prov}${model ? ` · ${model}` : ''}`
+          : 'ai key (add)';
+      }
+      if (sel && Array.from(sel.options).some(o => o.value === prov)) {
+        sel.value = prov;
+      }
+      if (customInp && typeof model === 'string') {
+        customInp.value = model;
+      }
+      if (inp && llm.masked_api_key) {
+        inp.placeholder = `saved (${llm.masked_api_key}) — paste to replace`;
+      }
+      if (llm.validation && Array.isArray(llm.validation.models) && llm.validation.models.length) {
+        renderDiscoveredModels(llm.validation.models);
+      }
+    }
+
+    async function bootstrapFromServer() {
+      const data = await apiGet('/api/bootstrap');
+      if (!data) return;
+      if (data.piece_data) {
+        const serverSlugs = new Set(Object.keys(data.piece_data));
+        Object.keys(STUDIO_DATA.pieces).forEach(existingSlug => {
+          if (!serverSlugs.has(existingSlug)) {
+            delete STUDIO_DATA.pieces[existingSlug];
+          }
+        });
+        Object.entries(data.piece_data).forEach(([slug, pdata]) => {
+          applyServerPieceData(slug, pdata);
+        });
+        if (!STUDIO_DATA.pieces[currentSlug]) {
+          const firstSlug = Object.keys(STUDIO_DATA.pieces)[0];
+          if (firstSlug) currentSlug = firstSlug;
+        }
+      }
+      if (data.llm) {
+        applyServerLLMStatus(data.llm);
+      }
+      const ed = document.getElementById('deskEditor');
+      if (ed) ed.dataset.key = '';
+      renderAll();
+    }
+
+    // =========================================================================
+    // 4. PROGRESSIVE-DISCLOSURE RENDERER
+    // =========================================================================
+    function countWords(str) {
+      const m = (str || '').trim().match(/\S+/g);
+      return m ? m.length : 0;
+    }
+
+    function updateWordCountLabel() {
+      const p = getPiece();
+      const ed = document.getElementById('deskEditor');
+      const lbl = document.getElementById('wordCountLabel');
+      if (!lbl || !p) return;
+      const txt = (!diffMode && ed && ed.value)
+        ? ed.value
+        : (p.version_texts[p.version_id] || paragraphsToRawText(p.paragraphs));
+      lbl.textContent = `${countWords(txt)} words`;
+    }
+
+    function updateHorizonTitle(text) {
+      const nm = document.getElementById('nm');
+      if (nm) {
+        nm.textContent = text;
+        if (window._reseatHorizon) window._reseatHorizon();
+      }
+    }
+
+    function renderPieceNumsBar() {
+      const grp = document.getElementById('pieceNumsGroup');
+      if (!grp) return;
+      const slugs = Object.keys(STUDIO_DATA.pieces);
+      grp.innerHTML = slugs.map(slug => {
+        const piece = STUDIO_DATA.pieces[slug];
+        const rawTitle = (piece.title || slug.replace(/-/g, ' ')).trim() || 'untitled';
+        const shortTitle = rawTitle.length > 22 ? rawTitle.slice(0, 21).trimEnd() + '…' : rawTitle;
+        const isCur = slug === currentSlug;
+        return `<button class="piece-num lit" data-piece="${escapeHtml(slug)}" aria-current="${isCur ? 'true' : 'false'}" title="${escapeHtml(rawTitle)}">${escapeHtml(shortTitle)}</button>`;
+      }).join('');
+
+      grp.querySelectorAll('.piece-num').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const targetSlug = btn.dataset.piece;
+          if (targetSlug === currentSlug) return;
+          await flushDraftSave();
+          closeTransientPopovers();
+          currentSlug = targetSlug;
+          diffMode = false;
+          resetTableOverlayState();
+          compareTargetVersion = null;
+          renderAll();
+        });
+      });
+
+      const undoTopBtn = document.getElementById('btnUndoDeletePieceTop');
+      if (undoTopBtn) {
+        if (lastDeletedPiece) {
+          undoTopBtn.style.display = 'inline-block';
+          undoTopBtn.textContent = `undo (${lastDeletedPiece.title}) ↺`;
+        } else {
+          undoTopBtn.style.display = 'none';
+        }
+      }
+    }
+
+    function renderChrome() {
+      const p = getPiece();
+      renderPieceNumsBar();
+
+      const navNotes = document.getElementById('navNotes');
+      const navDrawer = document.getElementById('navDrawer');
+      if (navNotes) {
+        navNotes.classList.toggle('active', deskMarginMode === 'notes');
+        navNotes.setAttribute('aria-expanded', deskMarginMode === 'notes' ? 'true' : 'false');
+      }
+      if (navDrawer) {
+        navDrawer.classList.toggle('active', deskMarginMode === 'drawer');
+        navDrawer.setAttribute('aria-expanded', deskMarginMode === 'drawer' ? 'true' : 'false');
+      }
+
+      const navDesk = document.getElementById('navDesk');
+      const navTable = document.getElementById('navTable');
+      if (navDesk) {
+        if (!tableLensesOpen) navDesk.setAttribute('aria-current', 'page');
+        else navDesk.removeAttribute('aria-current');
+      }
+      if (navTable) {
+        if (tableLensesOpen) navTable.setAttribute('aria-current', 'page');
+        else navTable.removeAttribute('aria-current');
+      }
+
+      updateHorizonTitle(p.title);
+    }
+
+    function jumpEditorToCoordinate(coordStr) {
+      const ed = document.getElementById('deskEditor');
+      if (!ed || diffMode) return;
+      const paraNum = Math.max(0, (parseInt(String(coordStr || 'P1').split('.')[0].replace('P', ''), 10) || 1) - 1);
+      const blocks = ed.value.split(/\n\s*\n/);
+      let offset = 0;
+      for (let i = 0; i < Math.min(paraNum, blocks.length); i++) {
+        offset += blocks[i].length + 2;
+      }
+      ed.focus({ preventScroll: true });
+      ed.setSelectionRange(offset, offset);
+      const ratio = blocks.length > 1 ? paraNum / blocks.length : 0;
+      const rect = ed.getBoundingClientRect();
+      const targetY = window.scrollY + rect.top + (ed.scrollHeight * ratio) - 180;
+      window.scrollTo({ top: Math.max(0, targetY), behavior: 'smooth' });
+    }
+
+    async function cutSelectionToDrawer(triggerEl) {
+      const p = getPiece();
+      const ed = document.getElementById('deskEditor');
+      if (!p || !ed || diffMode) return false;
+      const start = ed.selectionStart || 0;
+      const end = ed.selectionEnd || 0;
+      if (end <= start) return false;
+      const selected = ed.value.slice(start, end).trim();
+      if (!selected) return false;
+
+      // Determine origin paragraph number from selection start
+      const before = ed.value.slice(0, start);
+      const paraIdx = before.split(/\n\s*\n/).length;
+      const originLabel = `cut · P${paraIdx} · ${p.version_id}`;
+
+      // Lift selected text cleanly from the live editor
+      const nextVal = (ed.value.slice(0, start) + ed.value.slice(end))
+        .replace(/[ \t]{2,}/g, ' ')
+        .replace(/\n{3,}/g, '\n\n')
+        .trim();
+      ed.value = nextVal;
+      ed.focus();
+      ed.setSelectionRange(Math.min(start, nextVal.length), Math.min(start, nextVal.length));
+
+      p.version_texts[p.version_id] = nextVal;
+      p.paragraphs = parseRawToParagraphs(nextVal);
+      updateWordCountLabel();
+      scheduleAutoSave();
+
+      p.seeds = p.seeds || [];
+      const newEntry = {
+        id: `SEED-${String(p.seeds.length + 1).padStart(2, '0')}`,
+        text: selected,
+        tag: 'cut',
+        origin: originLabel,
+        version_id: p.version_id
+      };
+      p.seeds.unshift(newEntry);
+
+      deskMarginMode = 'drawer';
+      renderAll();
+
+      const res = await apiPost('/api/seed', {
+        slug: currentSlug,
+        text: selected,
+        tag: 'cut',
+        origin: originLabel,
+        version_id: p.version_id
+      });
+      if (res && Array.isArray(res.seeds)) {
+        p.seeds = res.seeds;
+        renderDeskCompanion();
+      }
+      if (triggerEl) {
+        const r = triggerEl.getBoundingClientRect();
+        window.fizz(r.left + 20, r.top, 5);
+      }
+      return true;
+    }
+
+    async function toggleDeskCompanion(mode, triggerEl) {
+      document.getElementById('keyPopoverForm')?.classList.remove('open');
+      if (deskMarginMode === mode) {
+        deskMarginMode = null;
+        renderAll();
+        return;
+      }
+      deskMarginMode = mode;
+      renderAll();
+      if (window.innerWidth <= 860) {
+        document.getElementById('deskCompanionWrap')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+      if (triggerEl) {
+        pulseAlongSpine(triggerEl, document.getElementById('deskCompanionWrap'), 750);
+      }
+    }
+
+    // Newest write-up (or plain status) of what changed, at or before version v.
+    function latestChangeNote(p, v) {
+      const changes = p.version_changes || {};
+      for (let i = p.versions.indexOf(v); i >= 0; i--) {
+        const ver = p.versions[i];
+        const rec = changes[ver];
+        if (!rec || rec.kind !== 'changes') continue;
+        if (rec.status === 'written' && rec.what_changed) {
+          return { kind: 'written', from: rec.from_version, to: rec.to_version, text: rec.what_changed, stale: Boolean(rec.stale) };
+        }
+        if (ver === v && rec.status && rec.status !== 'written') {
+          let msg = rec.what_changed || '';
+          if (!msg) {
+            const fromV = rec.from_version || 'the previous version';
+            if (rec.status === 'small_change') {
+              const n = rec.counts && rec.counts.changed_words;
+              msg = n
+                ? `Only ${n} ${n === 1 ? 'word' : 'words'} changed since ${fromV} — see the marks in compare ${fromV}.`
+                : `Only a few words changed since ${fromV} — see the marks in compare ${fromV}.`;
+            } else if (rec.status === 'no_change') {
+              msg = `No wording changes since ${fromV}.`;
+            } else if (rec.status === 'first_version') {
+              msg = 'This is the first version — nothing earlier to compare with yet.';
+            }
+          }
+          if (msg) {
+            return { kind: 'status', status: rec.status, from: rec.from_version, to: rec.to_version, text: msg };
+          }
+        }
+      }
+      return null;
+    }
+
+    function scheduleNotesSave(slug, v) {
+      clearTimeout(notesSaveTimer);
+      notesSaveTimer = setTimeout(() => { flushNotesSave(slug, v); }, 700);
+    }
+
+    async function flushNotesSave(slug, v) {
+      clearTimeout(notesSaveTimer);
+      notesSaveTimer = null;
+      const piece = STUDIO_DATA.pieces[slug];
+      const key = `${slug}:${v}`;
+      if (!piece || notesDirtyKey !== key) return;
+      const text = (piece.version_notes || {})[v] || '';
+      const res = await apiPost('/api/notes', { slug, version: v, text });
+      const savedEl = document.getElementById('myNotesSaved');
+      if (res && !res.__error) {
+        if (notesDirtyKey === key && ((piece.version_notes || {})[v] || '') === text) notesDirtyKey = null;
+        if (savedEl) savedEl.textContent = 'saved';
+      } else if (savedEl) {
+        savedEl.textContent = 'not saved: could not reach the studio';
+      }
+    }
+
+    function renderDeskCompanion() {
+      const p = getPiece();
+      const meet = document.getElementById('studioMeet');
+      const wrap = document.getElementById('deskCompanionWrap');
+      if (!p || !wrap || !meet) return;
+
+      const btnDrawer = document.getElementById('btnCompanionDrawer');
+      const btnNotes = document.getElementById('btnCompanionNotes');
+      const seedCount = (p.seeds || []).length;
+
+      if (btnDrawer) {
+        btnDrawer.textContent = seedCount > 0 ? `drawer (${seedCount})` : 'drawer';
+        const isDrawerActive = deskMarginMode === 'drawer';
+        btnDrawer.setAttribute('aria-expanded', isDrawerActive ? 'true' : 'false');
+        btnDrawer.classList.toggle('active', isDrawerActive);
+      }
+      if (btnNotes) {
+        const isNotesActive = deskMarginMode === 'notes';
+        btnNotes.setAttribute('aria-expanded', isNotesActive ? 'true' : 'false');
+        btnNotes.classList.toggle('active', isNotesActive);
+      }
+
+      if (!deskMarginMode) {
+        meet.classList.remove('desk-companion-open');
+        wrap.style.display = 'none';
+        return;
+      }
+
+      meet.classList.add('desk-companion-open');
+      wrap.style.display = 'block';
+
+      if (deskMarginMode === 'drawer') {
+        const seeds = p.seeds || [];
+        wrap.innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:14px;gap:12px;">
+            <div class="micro" style="display:flex;gap:14px;align-items:baseline;">
+              <span style="color:var(--ink);border-bottom:1px solid rgb(var(--metal));padding-bottom:2px;">drawer (${seeds.length})</span>
+              <button type="button" class="lit" id="btnSwitchToNotes" style="color:var(--ink-3)">notes</button>
+            </div>
+            <div style="display:flex;gap:14px;">
+              <button class="micro lit" id="btnCutSelectionNow" style="color:rgb(var(--metal))" title="Shortcut: ${CUT_SHORTCUT}">cut selection →</button>
+              <button class="micro lit" id="btnCloseCompanion" style="color:var(--ink-3)">close ×</button>
+            </div>
+          </div>
+          <p class="editors-synthesis" style="margin-bottom:18px;font-size:15px;">
+            Cut lines you love so the page stays taut without losing the phrasing. Anything stored here stays out of the draft and out of the reading sheets.
+          </p>
+          <form id="seedAddForm" style="margin-bottom:22px;padding-bottom:16px;border-bottom:1px solid var(--rule);">
+            <label class="jaicb-field" style="margin-top:0;">
+              <span>jot a sensory seed or spare line</span>
+              <textarea id="seedInputText" rows="2" placeholder="A physical detail, image, or cut sentence to keep for later..."></textarea>
+            </label>
+            <div style="margin-top:10px;display:flex;justify-content:space-between;align-items:baseline;">
+              <span class="micro" style="color:var(--ink-4)">select text in editor + ${CUT_SHORTCUT} to lift directly</span>
+              <button type="submit" class="micro lit" style="color:var(--ink)">+ store in drawer</button>
+            </div>
+          </form>
+          <div id="drawerItemsList">
+            ${seeds.length === 0 ? `<p class="micro" style="color:var(--ink-4);padding:12px 0;">drawer is empty · highlight any sentence on the left and press ${CUT_SHORTCUT} or click "cut selection →".</p>` : seeds.map(s => `
+              <div class="drawer-item" data-seed-id="${escapeHtml(s.id)}">
+                <div class="drawer-item-meta micro">
+                  <span style="color:rgb(var(--metal))">${escapeHtml(s.origin || `${s.tag || 'cut'} · ${s.version_id || p.version_id}`)}</span>
+                  <div style="display:flex;gap:14px;">
+                    <button class="lit" data-insert-seed="${encodeURIComponent(s.text)}" style="color:var(--ink-2)">← insert at cursor</button>
+                    <button class="lit" data-del-seed="${escapeHtml(s.id)}" style="color:var(--ink-4)">×</button>
+                  </div>
+                </div>
+                <div class="drawer-item-prose">“${escapeHtml(s.text)}”</div>
+              </div>
+            `).join('')}
+          </div>
+        `;
+
+        wrap.querySelector('#btnCloseCompanion')?.addEventListener('click', () => {
+          deskMarginMode = null;
+          renderAll();
+        });
+        wrap.querySelector('#btnSwitchToNotes')?.addEventListener('click', () => {
+          deskMarginMode = 'notes';
+          renderAll();
+        });
+
+        wrap.querySelector('#btnCutSelectionNow')?.addEventListener('click', async e => {
+          const ok = await cutSelectionToDrawer(e.currentTarget);
+          if (!ok) {
+            const inp = wrap.querySelector('#seedInputText');
+            if (inp) inp.focus();
+          }
+        });
+
+        wrap.querySelector('#seedAddForm')?.addEventListener('submit', async e => {
+          e.preventDefault();
+          const inp = wrap.querySelector('#seedInputText');
+          const txt = (inp?.value || '').trim();
+          if (!txt) return;
+          inp.value = '';
+          p.seeds = p.seeds || [];
+          const origin = `seed · ${p.version_id}`;
+          p.seeds.unshift({
+            id: `SEED-${String(p.seeds.length + 1).padStart(2, '0')}`,
+            text: txt,
+            tag: 'seed',
+            origin,
+            version_id: p.version_id
+          });
+          renderDeskCompanion();
+          const res = await apiPost('/api/seed', {
+            slug: currentSlug,
+            text: txt,
+            tag: 'seed',
+            origin,
+            version_id: p.version_id
+          });
+          if (res && Array.isArray(res.seeds)) {
+            p.seeds = res.seeds;
+            renderDeskCompanion();
+          }
+        });
+
+        wrap.querySelectorAll('[data-insert-seed]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const ed = document.getElementById('deskEditor');
+            if (!ed || diffMode) return;
+            const snippet = decodeURIComponent(btn.dataset.insertSeed || '');
+            const pos = typeof ed.selectionStart === 'number' ? ed.selectionStart : ed.value.length;
+            const prefix = pos > 0 && !/\s$/.test(ed.value.slice(0, pos)) ? ' ' : '';
+            const suffix = pos < ed.value.length && !/^\s/.test(ed.value.slice(pos)) ? ' ' : '';
+            ed.value = ed.value.slice(0, pos) + prefix + snippet + suffix + ed.value.slice(pos);
+            p.version_texts[p.version_id] = ed.value;
+            p.paragraphs = parseRawToParagraphs(ed.value);
+            updateWordCountLabel();
+            scheduleAutoSave();
+            ed.focus();
+            const newCursor = pos + prefix.length + snippet.length;
+            ed.setSelectionRange(newCursor, newCursor);
+          });
+        });
+
+        wrap.querySelectorAll('[data-del-seed]').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            const sid = btn.dataset.delSeed;
+            p.seeds = (p.seeds || []).filter(s => s.id !== sid);
+            renderDeskCompanion();
+            const res = await apiPost('/api/seed-delete', { slug: currentSlug, seed_id: sid });
+            if (res && Array.isArray(res.seeds)) {
+              p.seeds = res.seeds;
+              renderDeskCompanion();
+            }
+          });
+        });
+        return;
+      }
+
+      if (deskMarginMode === 'notes') {
+        // The writer's own notes for this version (carried into the next one),
+        // and under them the latest optional write-up of what changed.
+        const v = p.version_id;
+        const key = `${currentSlug}:${v}`;
+        const typing = wrap.querySelector('#myNotesText');
+        if (typing && typing.dataset.key === key && document.activeElement === typing) return; // never redraw under the cursor
+        p.version_notes = p.version_notes || {};
+        const mine = p.version_notes[v] || '';
+        const wu = latestChangeNote(p, v);
+        const vIdx = p.versions.indexOf(v);
+        const prevV = vIdx > 0 ? p.versions[vIdx - 1] : null;
+        const feedbackForV = (changeNoteFeedback && changeNoteFeedback.key === key) ? changeNoteFeedback : null;
+        let changeBlock = '';
+        if (wu && wu.kind === 'written') {
+          changeBlock = `<div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;">
+               <div class="lean-k">what changed · ${escapeHtml(wu.from)} → ${escapeHtml(wu.to)}</div>
+               <button type="button" class="micro lit" id="btnWriteWhatChanged" style="color:var(--ink-4);font-size:10px;">re-read ↺</button>
+             </div>
+             <p class="lean-v">${escapeHtml(wu.text)}</p>
+             ${wu.stale ? '<p class="lean-checks" style="margin-top:14px;">Written before your latest edits.</p>' : ''}`;
+        } else if (feedbackForV) {
+          changeBlock = `<div class="lean-k" style="margin-bottom:8px;">what changed${prevV ? ` · ${escapeHtml(prevV)} → ${escapeHtml(v)}` : ''}</div>
+             <p class="lean-empty">${escapeHtml(feedbackForV.message)}</p>
+             <div style="margin-top:12px;display:flex;gap:16px;align-items:baseline;">
+               ${feedbackForV.needsKey ? '<button type="button" class="micro lit" id="btnOpenKeyFromNotes" style="color:rgb(var(--metal))">add ai key →</button>' : ''}
+               ${prevV ? '<button type="button" class="micro lit" id="btnWriteWhatChanged" style="color:var(--ink-3)">try again ↺</button>' : ''}
+             </div>`;
+        } else if (wu && wu.kind === 'status') {
+          const fromLabel = wu.from || prevV;
+          const toLabel = wu.to || v;
+          const rangeTag = (fromLabel && fromLabel !== toLabel) ? ` · ${escapeHtml(fromLabel)} → ${escapeHtml(toLabel)}` : '';
+          changeBlock = `<div class="lean-k" style="margin-bottom:8px;">what changed${rangeTag}</div>
+             <p class="lean-empty">${escapeHtml(wu.text)}</p>
+             ${prevV ? '<div style="margin-top:12px;"><button type="button" class="micro lit" id="btnWriteWhatChanged" style="color:var(--ink-3)">check again ↺</button></div>' : ''}`;
+        } else {
+          changeBlock = `<p class="lean-empty">${prevV
+              ? `No write-up of what changed since ${escapeHtml(prevV)} yet.`
+              : 'When there is a second version, a short write-up of what changed will appear here.'}</p>
+             ${prevV ? '<div style="margin-top:12px;"><button type="button" class="micro lit" id="btnWriteWhatChanged" style="color:var(--ink-2)">write up what changed →</button></div>' : ''}`;
+        }
+        wrap.innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:14px;gap:12px;">
+            <div class="micro" style="display:flex;gap:14px;align-items:baseline;">
+              <button type="button" class="lit" id="btnSwitchToDrawer" style="color:var(--ink-3)">drawer${(p.seeds || []).length ? ` (${p.seeds.length})` : ''}</button>
+              <span style="color:var(--ink);border-bottom:1px solid rgb(var(--metal));padding-bottom:2px;">my notes · ${escapeHtml(v)}</span>
+            </div>
+            <button class="micro lit" id="btnCloseCompanion" style="color:var(--ink-3)">close ×</button>
+          </div>
+          <label class="jaicb-field" style="margin-top:0;">
+            <span>written by you · carried into the next version</span>
+            <textarea id="myNotesText" rows="6" data-key="${escapeHtml(key)}" placeholder="What you notice when you proofread.">${escapeHtml(mine)}</textarea>
+          </label>
+          <div class="micro" id="myNotesSaved" style="color:var(--ink-4);margin-top:8px;min-height:14px;"></div>
+          <div style="margin-top:28px;padding-top:20px;border-top:1px solid var(--rule);">
+            ${changeBlock}
+          </div>
+        `;
+        wrap.querySelector('#btnCloseCompanion')?.addEventListener('click', () => {
+          deskMarginMode = null;
+          renderAll();
+        });
+        wrap.querySelector('#btnSwitchToDrawer')?.addEventListener('click', () => {
+          deskMarginMode = 'drawer';
+          renderAll();
+        });
+        wrap.querySelector('#btnOpenKeyFromNotes')?.addEventListener('click', () => {
+          promptBYOKIfNeeded();
+        });
+        wrap.querySelector('#btnWriteWhatChanged')?.addEventListener('click', async e => {
+          const btn = e.currentTarget;
+          btn.textContent = 'looking at what changed…';
+          btn.disabled = true;
+          await runChangeSummary(true, btn);
+          renderDeskCompanion();
+        });
+        const notesEl = wrap.querySelector('#myNotesText');
+        notesEl.addEventListener('input', () => {
+          p.version_notes[v] = notesEl.value;
+          notesDirtyKey = key;
+          const savedEl = document.getElementById('myNotesSaved');
+          if (savedEl) savedEl.textContent = '';
+          scheduleNotesSave(currentSlug, v);
+        });
+        notesEl.addEventListener('blur', () => { flushNotesSave(currentSlug, v); });
+      }
+    }
+
+    function renderManuscript() {
+      const p = getPiece();
+      const ed = document.getElementById('deskEditor');
+      const diffEl = document.getElementById('diffSurface');
+      const mineLbl = document.getElementById('mineLabel');
+      const vList = document.getElementById('versionList');
+      const newVBtn = document.getElementById('btnNewVersion');
+      const delVBtn = document.getElementById('btnDeleteVersion');
+      const undoVBtn = document.getElementById('btnUndoDeleteVersion');
+      const diffBtn = document.getElementById('btnToggleDiff');
+      const exportBtn = document.getElementById('btnToggleExport');
+      const exportBar = document.getElementById('exportInlineBar');
+      const inviteBtn = document.getElementById('btnInviteTable');
+
+      renderDeskCompanion();
+
+      if (exportBtn) exportBtn.style.display = 'inline';
+      if (exportBar) exportBar.classList.toggle('open', exportBarOpen);
+
+      // Render clickable version pills (v1, v2, v3...)
+      vList.innerHTML = p.versions.map(v => `
+        <button class="v-btn lit ${v === p.version_id ? 'active' : ''}" data-v="${v}">${v}</button>
+      `).join('');
+
+      vList.querySelectorAll('.v-btn').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const targetV = btn.dataset.v;
+          if (targetV === p.version_id) return;
+          if (!diffMode) {
+            p.version_texts[p.version_id] = ed.value;
+            await flushDraftSave();
+          }
+          p.version_id = targetV;
+          const vTxt = p.version_texts[p.version_id] || paragraphsToRawText(p.paragraphs);
+          p.paragraphs = parseRawToParagraphs(vTxt);
+          ed.value = vTxt;
+          lastEditorText = vTxt;
+          ed.dataset.key = `${currentSlug}:${p.version_id}`;
+          diffMode = false;
+          tableFrozenVersion = null;
+          tableBranchedFrom = null;
+          activeTracingLens = null;
+          tracingLensError = null;
+          hideTracingTooltip();
+          compareTargetVersion = null;
+          renderAll();
+
+          const serverData = await apiGet(`/api/piece?slug=${encodeURIComponent(currentSlug)}&version=${encodeURIComponent(targetV)}`);
+          if (serverData) {
+            applyServerPieceData(currentSlug, serverData);
+            ed.dataset.key = `${currentSlug}:${p.version_id}`;
+            renderAll();
+          }
+        });
+      });
+
+      newVBtn.style.display = 'inline';
+
+      if (p.versions.length > 1) {
+        delVBtn.style.display = 'inline';
+        delVBtn.textContent = '×';
+        delVBtn.title = `Delete version ${p.version_id}`;
+        const prevV = p.versions[Math.max(0, p.versions.indexOf(p.version_id) - 1)];
+        diffBtn.style.display = p.version_id !== p.versions[0] ? 'inline' : 'none';
+        diffBtn.textContent = diffMode ? 'return to draft' : `compare ${compareTargetVersion || prevV}`;
+      } else {
+        delVBtn.style.display = 'none';
+        diffBtn.style.display = 'none';
+      }
+
+      if (lastDeletedVersion && lastDeletedVersion.slug === currentSlug) {
+        undoVBtn.style.display = 'inline';
+        undoVBtn.textContent = `undo (${lastDeletedVersion.version_id}) ↺`;
+      } else {
+        undoVBtn.style.display = 'none';
+      }
+
+      const tpWrap = document.getElementById('tracingPaperWrap');
+      const ltStage = document.getElementById('lightTableStage');
+
+      mineLbl.style.display = 'none';
+      hideTracingTooltip();
+      inviteBtn.textContent = (tableLensesOpen && !tableBranchedFrom)
+        ? 'hide table'
+        : 'put on the table →';
+
+      if (diffMode) {
+        if (ltStage) ltStage.style.display = 'none';
+        ed.style.display = 'none';
+        if (tpWrap) tpWrap.style.display = 'none';
+        diffEl.style.display = 'block';
+        const curIdx = p.versions.indexOf(p.version_id);
+        const allPrev = p.versions.filter(v => v !== p.version_id);
+        const defaultPrev = p.versions[Math.max(0, curIdx - 1)];
+        const targetPrev = (compareTargetVersion && allPrev.includes(compareTargetVersion)) ? compareTargetVersion : defaultPrev;
+        compareTargetVersion = targetPrev;
+        diffEl.innerHTML = buildDiffHtml(
+          p.version_texts[targetPrev] || '',
+          p.version_texts[p.version_id] || ed.value,
+          targetPrev,
+          p.version_id,
+          allPrev
+        );
+
+        diffEl.querySelectorAll('[data-diff-target]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            compareTargetVersion = btn.dataset.diffTarget;
+            renderManuscript();
+          });
+        });
+
+        diffEl.querySelector('#btnCloseDiffHeader')?.addEventListener('click', () => {
+          diffMode = false;
+          renderManuscript();
+        });
+
+        diffEl.querySelectorAll('.diff-restore-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const mode = btn.dataset.restoreMode;
+            const restoredPara = decodeURIComponent(btn.dataset.oldText || '').trim();
+            if (!restoredPara) return;
+            const curText = (p.version_texts[p.version_id] || ed.value || '').trim();
+            const curParas = curText ? curText.split(/\n\s*\n/).map(s => s.trim()).filter(Boolean) : [];
+            if (mode === 'replace') {
+              const nIdx = Number(btn.dataset.newIdx);
+              if (nIdx >= 0 && nIdx < curParas.length) {
+                curParas[nIdx] = restoredPara;
+              }
+            } else {
+              const oIdx = Math.min(Math.max(0, Number(btn.dataset.oldIdx) || 0), curParas.length);
+              curParas.splice(oIdx, 0, restoredPara);
+            }
+            const updatedText = curParas.join('\n\n');
+            p.version_texts[p.version_id] = updatedText;
+            p.paragraphs = parseRawToParagraphs(updatedText);
+            ed.value = updatedText;
+            lastEditorText = updatedText;
+            ed.dataset.key = `${currentSlug}:${p.version_id}`;
+            scheduleAutoSave();
+            renderManuscript();
+          });
+        });
+      } else {
+        diffEl.style.display = 'none';
+        if (ltStage) ltStage.style.display = 'block';
+        ed.style.display = 'block';
+        const key = `${currentSlug}:${p.version_id}`;
+        if (ed.dataset.key !== key) {
+          ed.value = p.version_texts[p.version_id] || paragraphsToRawText(p.paragraphs);
+          lastEditorText = ed.value;
+          ed.dataset.key = key;
+        }
+        if (tableLensesOpen) {
+          renderTracingPaperBar(p, ed.value);
+          renderLightTableBackdrop(p, ed.value);
+        } else {
+          if (tpWrap) tpWrap.style.display = 'none';
+          clearLightTableBackdrop();
+        }
+        syncLightTableHeight();
+      }
+      updateWordCountLabel();
+    }
+
+    // =========================================================================
+    // TRACING-PAPER LENSES (unified centred light-table + 1-shot bundle + auto-branch)
+    // =========================================================================
+    const TP_ROLE_LEGEND = {
+      you: { label: 'you', bg: 'var(--tp-silver)' },
+      I: { label: 'I', bg: 'var(--tp-rose)' },
+      third: { label: 'third person', bg: 'var(--tp-platinum)' },
+      quoted: { label: 'quoted speech', bg: 'var(--tp-copper)' },
+      look_back: { label: 'look back', bg: 'var(--tp-platinum)' },
+      shift: { label: 'tense shift', bg: 'var(--tp-copper)' },
+      jump_ahead: { label: 'jump ahead', bg: 'var(--tp-rose)' },
+      breaks_off: { label: 'breaks off', bg: 'var(--tp-champagne)' },
+      unanswered_question: { label: 'open question', bg: 'var(--tp-champagne)' }
+    };
+
+    const TP_NUM_WORDS = { 1:'One', 2:'Two', 3:'Three', 4:'Four', 5:'Five', 6:'Six', 7:'Seven', 8:'Eight', 9:'Nine', 10:'Ten', 11:'Eleven', 12:'Twelve' };
+    const TP_ORD_WORDS = { 1:'first', 2:'second', 3:'third', 4:'fourth', 5:'fifth', 6:'sixth', 7:'seventh', 8:'eighth', 9:'ninth', 10:'tenth' };
+
+    function tpHumanShare(frac) {
+      if (frac < 0.08) return 'a small fraction';
+      if (frac < 0.12) return 'less than a tenth';
+      if (frac < 0.15) return 'about an eighth';
+      if (frac < 0.19) return 'about a sixth';
+      if (frac < 0.23) return 'about a fifth';
+      if (frac < 0.28) return 'about a quarter';
+      if (frac < 0.36) return 'about a third';
+      if (frac < 0.45) return 'more than a third';
+      if (frac < 0.55) return 'about half';
+      if (frac < 0.70) return 'more than half';
+      if (frac < 0.85) return 'most';
+      return 'nearly all';
+    }
+
+    function tpSplitSentencesWithOffsets(paraText, paraStart) {
+      const chars = paraText.split('');
+      const abbrev = /\b(?:Mr|Mrs|Ms|Dr|Prof|St|Jr|Sr|vs|etc|Fig|No|Vol|Gen|Col|Lt|Capt|[A-Z])\./g;
+      let m;
+      while ((m = abbrev.exec(paraText)) !== null) {
+        chars[m.index + m[0].length - 1] = '\u0000';
+      }
+      const ellLow = /(\.\.\.|…)(\s+[a-z"“”])/g;
+      while ((m = ellLow.exec(paraText)) !== null) {
+        for (let k = m.index; k < m.index + m[1].length; k++) chars[k] = '\u0000';
+      }
+      const ellQ = /(\.\.\.|…)(["”]\s+[A-Z])/g;
+      while ((m = ellQ.exec(paraText)) !== null) {
+        for (let k = m.index; k < m.index + m[1].length; k++) chars[k] = '\u0000';
+      }
+      const masked = chars.join('');
+      const pat = /([.!?…]+["”']?)(\s+)(?=[A-Z"“‘])/g;
+      const out = [];
+      let lastIdx = 0;
+      while ((m = pat.exec(masked)) !== null) {
+        const endIdx = m.index + m[1].length;
+        const seg = paraText.slice(lastIdx, endIdx).trim();
+        if (seg) {
+          const rs = paraText.indexOf(seg, lastIdx);
+          out.push({ text: seg, start: paraStart + rs, end: paraStart + rs + seg.length });
+        }
+        lastIdx = m.index + m[0].length;
+      }
+      const tail = paraText.slice(lastIdx).trim();
+      if (tail) {
+        const rs = paraText.indexOf(tail, lastIdx);
+        out.push({ text: tail, start: paraStart + rs, end: paraStart + rs + tail.length });
+      }
+      return out;
+    }
+
+    function splitDraftParagraphRanges(rawText) {
+      const text = rawText || '';
+      const parts = text.split(/(\n\s*\n)/);
+      const out = [];
+      let cursor = 0;
+      let pNum = 0;
+      for (const block of parts) {
+        if (!block.trim()) {
+          cursor += block.length;
+          continue;
+        }
+        const trimmed = block.trim();
+        if (/^(?:\*\s*\*\s*\*|---+)$/.test(trimmed) || trimmed.startsWith('#')) {
+          cursor += block.length;
+          continue;
+        }
+        pNum += 1;
+        const leadWs = block.length - block.trimStart().length;
+        const trailWs = block.length - block.trimEnd().length;
+        const start = cursor + leadWs;
+        const end = cursor + block.length - trailWs;
+        out.push({ num: String(pNum).padStart(2, '0'), start, end });
+        cursor += block.length;
+      }
+      return out;
+    }
+
+    // Pure-code live Skeleton lens (mirrors studio_harness/tracing_lenses.py; zero AI, updates live as you type).
+    function computeSkeletonClient(rawText) {
+      const text = rawText || '';
+      const rawParas = splitDraftParagraphRanges(text);
+      const wordRe = /[A-Za-z0-9\u00c0-\u024f]+(?:['’\-][A-Za-z0-9\u00c0-\u024f]+)*/g;
+      const counts = rawParas.map(pr => (text.slice(pr.start, pr.end).match(wordRe) || []).length);
+      const total = Math.max(1, counts.reduce((a, b) => a + b, 0));
+      const shares = counts.map(c => c / total);
+      const paragraphs = rawParas.map((pr, idx) => {
+        const pTxt = text.slice(pr.start, pr.end);
+        const sents = tpSplitSentencesWithOffsets(pTxt, pr.start);
+        const open_range = sents.length ? { start: sents[0].start, end: sents[0].end } : null;
+        const close_range = sents.length > 1 ? { start: sents[sents.length - 1].start, end: sents[sents.length - 1].end } : null;
+        return {
+          paragraph_id: `P${idx + 1}`,
+          num: pr.num,
+          start: pr.start,
+          end: pr.end,
+          share: shares[idx],
+          share_label: tpHumanShare(shares[idx]),
+          sentence_count: sents.length,
+          open_range,
+          close_range
+        };
+      });
+
+      const n = paragraphs.length;
+      const nLabel = TP_NUM_WORDS[n] || String(n);
+      let caption = 'No paragraphs found in this draft yet.';
+      if (n === 1) {
+        caption = paragraphs[0].sentence_count <= 1
+          ? 'One paragraph of a single sentence.'
+          : 'One paragraph. Only its opening and closing line are lit below.';
+      } else if (n === 2) {
+        const ratio = Math.max(shares[0], shares[1]) / Math.max(0.001, Math.min(shares[0], shares[1]));
+        if (ratio < 1.35) {
+          caption = 'Two paragraphs of roughly even length. Only the opening and closing line of each paragraph are lit below.';
+        } else {
+          const maxI = shares[0] >= shares[1] ? 0 : 1;
+          const maxOrd = maxI === 0 ? 'first' : 'second';
+          caption = `Two paragraphs; the ${maxOrd} holds ${tpHumanShare(shares[maxI])} of the piece. Only the opening and closing line of each paragraph are lit below.`;
+        }
+      } else if (n > 2) {
+        let maxI = 0, minI = 0;
+        for (let i = 1; i < n; i++) {
+          if (shares[i] > shares[maxI]) maxI = i;
+          if (shares[i] < shares[minI]) minI = i;
+        }
+        const spread = shares[maxI] / Math.max(0.001, shares[minI]);
+        if (spread < 1.35) {
+          caption = `${nLabel} paragraphs of roughly even length. Only the opening and closing line of each paragraph are lit below.`;
+        } else {
+          const ord = i => (i === n - 1 ? 'final' : (TP_ORD_WORDS[i + 1] || `paragraph ${i + 1}`));
+          const minOrd = ord(minI);
+          const maxOrd = ord(maxI);
+          const minClause = shares[minI] < 0.14 ? `The ${minOrd} is brief` : `The ${minOrd} is the shortest`;
+          const maxClause = maxOrd.startsWith('paragraph ')
+            ? `the ${maxOrd} holds ${tpHumanShare(shares[maxI])} of the piece`
+            : `the ${maxOrd} paragraph holds ${tpHumanShare(shares[maxI])} of the piece`;
+          caption = `${nLabel} paragraphs. ${minClause}; ${maxClause}. Only the opening and closing line of each paragraph are lit below.`;
+        }
+      }
+      return {
+        lens: 'skeleton',
+        label: 'Skeleton',
+        powered_by: 'code',
+        caption,
+        paragraphs,
+        spans: [],
+        two_ways: [],
+        clashes: [],
+        stale: false
+      };
+    }
+
+    function getCachedTracingLens(p, rawText, lensId) {
+      if (!p || !lensId) return null;
+      if (lensId === 'skeleton') {
+        return computeSkeletonClient(rawText || '');
+      }
+      const byV = (p.version_lenses && p.version_lenses[p.version_id]) || {};
+      return byV[lensId] || null;
+    }
+
+    function hideTracingTooltip() {
+      const tip = document.getElementById('tpTooltip');
+      if (!tip) return;
+      tip.classList.remove('visible');
+      tip.setAttribute('aria-hidden', 'true');
+    }
+
+    // Smoothly slide highlight offsets as the writer types directly on top of a lit sheet.
+    function adjustRangeForEdit(s, e, prefix, oldEnd, delta, dropIfTouched) {
+      if (typeof s !== 'number' || typeof e !== 'number') return null;
+      if (e <= prefix) return [s, e];
+      if (s >= oldEnd) return [s + delta, e + delta];
+      if (dropIfTouched) return null;
+      const ns = s < prefix ? s : Math.min(e + delta, prefix + Math.max(0, delta));
+      const ne = Math.max(ns, e + delta);
+      return ne > ns ? [ns, ne] : null;
+    }
+
+    function adjustLensOffsetsForEdit(oldText, newText, p) {
+      if (!p || oldText === newText) return;
+      const byV = p.version_lenses && p.version_lenses[p.version_id];
+      if (!byV) return;
+      let prefix = 0;
+      const minLen = Math.min(oldText.length, newText.length);
+      while (prefix < minLen && oldText.charCodeAt(prefix) === newText.charCodeAt(prefix)) prefix++;
+      let oldEnd = oldText.length;
+      let newEnd = newText.length;
+      while (oldEnd > prefix && newEnd > prefix && oldText.charCodeAt(oldEnd - 1) === newText.charCodeAt(newEnd - 1)) {
+        oldEnd--;
+        newEnd--;
+      }
+      const delta = newEnd - oldEnd;
+      Object.values(byV).forEach(lensData => {
+        if (!lensData || typeof lensData !== 'object') return;
+        lensData.stale = true;
+        if (Array.isArray(lensData.spans)) {
+          lensData.spans = lensData.spans.map(sp => {
+            const adj = adjustRangeForEdit(sp.start, sp.end, prefix, oldEnd, delta, false);
+            return adj ? { ...sp, start: adj[0], end: adj[1] } : null;
+          }).filter(Boolean);
+        }
+        if (Array.isArray(lensData.two_ways)) {
+          lensData.two_ways = lensData.two_ways.map(tw => {
+            const adj = adjustRangeForEdit(tw.start, tw.end, prefix, oldEnd, delta, true);
+            return adj ? { ...tw, start: adj[0], end: adj[1] } : null;
+          }).filter(Boolean);
+        }
+        if (Array.isArray(lensData.clashes)) {
+          lensData.clashes = lensData.clashes.map(cl => {
+            const a = adjustRangeForEdit(cl.start_a, cl.end_a, prefix, oldEnd, delta, true);
+            const b = adjustRangeForEdit(cl.start_b, cl.end_b, prefix, oldEnd, delta, true);
+            return (a && b) ? { ...cl, start_a: a[0], end_a: a[1], start_b: b[0], end_b: b[1] } : null;
+          }).filter(Boolean);
+        }
+      });
+    }
+
+    function syncLightTableHeight() {
+      const ed = document.getElementById('deskEditor');
+      const bd = document.getElementById('lightTableBackdrop');
+      if (!ed || ed.style.display === 'none') return;
+      ed.style.height = 'auto';
+      const targetH = Math.max(420, ed.scrollHeight, bd && bd.style.display !== 'none' ? bd.scrollHeight : 0);
+      ed.style.height = `${targetH}px`;
+    }
+
+    function clearLightTableBackdrop() {
+      const stage = document.getElementById('lightTableStage');
+      const bd = document.getElementById('lightTableBackdrop');
+      if (stage) stage.classList.remove('lt-active', 'lt-skeleton');
+      if (bd) bd.innerHTML = '';
+    }
+
+    function buildLightTableBackdropHtml(rawText, lensId, lensData) {
+      const text = rawText || '';
+      const len = text.length;
+      if (!len || !lensData) return '';
+
+      const cuts = new Set([0, len]);
+      const addBounds = (s, e) => {
+        if (typeof s !== 'number' || typeof e !== 'number') return;
+        const cs = Math.max(0, Math.min(len, s));
+        const ce = Math.max(0, Math.min(len, e));
+        if (cs < ce) {
+          cuts.add(cs);
+          cuts.add(ce);
+        }
+      };
+
+      const brightRanges = [];
+      if (lensId === 'skeleton') {
+        (lensData.paragraphs || []).forEach(pr => {
+          if (pr.open_range) {
+            addBounds(pr.open_range.start, pr.open_range.end);
+            brightRanges.push(pr.open_range);
+          }
+          if (pr.close_range) {
+            addBounds(pr.close_range.start, pr.close_range.end);
+            brightRanges.push(pr.close_range);
+          }
+        });
+      } else {
+        (lensData.spans || []).forEach(sp => addBounds(sp.start, sp.end));
+        (lensData.two_ways || []).forEach(tw => addBounds(tw.start, tw.end));
+        (lensData.clashes || []).forEach(cl => {
+          addBounds(cl.start_a, cl.end_a);
+          addBounds(cl.start_b, cl.end_b);
+        });
+      }
+
+      const pts = Array.from(cuts).sort((a, b) => a - b);
+      const spans = lensData.spans || [];
+      const twoWays = lensData.two_ways || [];
+      const clashes = lensData.clashes || [];
+      let html = '';
+
+      for (let i = 0; i < pts.length - 1; i++) {
+        const a = pts[i];
+        const b = pts[i + 1];
+        if (a >= b) continue;
+        const seg = escapeHtml(text.slice(a, b));
+
+        if (lensId === 'skeleton') {
+          const isBright = brightRanges.some(r => a >= r.start && b <= r.end);
+          html += `<span class="${isBright ? 'tp-skel-bright' : 'tp-skel-dim'}">${seg}</span>`;
+          continue;
+        }
+
+        const classes = [];
+        if (lensId === 'slips') {
+          const pairIdx = clashes.findIndex(cl =>
+            (a >= cl.start_a && b <= cl.end_a) || (a >= cl.start_b && b <= cl.end_b)
+          );
+          if (pairIdx >= 0) classes.push('tp-tint', `tp-clash-${pairIdx % 3}`);
+        } else {
+          const hitSpan = spans.find(sp => sp.role !== 'unaddressed' && a >= sp.start && b <= sp.end);
+          if (hitSpan) classes.push('tp-tint', `tp-role-${hitSpan.role}`);
+          const hitTw = twoWays.find(tw => a >= tw.start && b <= tw.end);
+          if (hitTw) classes.push('tp-two-way');
+        }
+        html += classes.length ? `<span class="${classes.join(' ')}">${seg}</span>` : seg;
+      }
+      if (text.endsWith('\n')) html += ' ';
+      return html;
+    }
+
+    function renderLightTableBackdrop(p, rawText) {
+      const stage = document.getElementById('lightTableStage');
+      const bd = document.getElementById('lightTableBackdrop');
+      if (!stage || !bd) return;
+      if (!activeTracingLens || !tableLensesOpen) {
+        clearLightTableBackdrop();
+        return;
+      }
+      const lensData = getCachedTracingLens(p, rawText, activeTracingLens);
+      if (!lensData) {
+        clearLightTableBackdrop();
+        return;
+      }
+      stage.classList.add('lt-active');
+      stage.classList.toggle('lt-skeleton', activeTracingLens === 'skeleton');
+      bd.innerHTML = buildLightTableBackdropHtml(rawText, activeTracingLens, lensData);
+      syncLightTableHeight();
+    }
+
+    function jumpEditorToRange(start, end) {
+      const ed = document.getElementById('deskEditor');
+      if (!ed || diffMode) return;
+      const len = ed.value.length;
+      const s = Math.max(0, Math.min(len, Number(start) || 0));
+      const e = Math.max(s, Math.min(len, Number(end) || s));
+      ed.focus({ preventScroll: true });
+      try {
+        ed.setSelectionRange(s, e);
+      } catch (_) {}
+      const frac = len > 0 ? s / len : 0;
+      const rect = ed.getBoundingClientRect();
+      const targetY = window.scrollY + rect.top + (rect.height * frac) - (window.innerHeight * 0.38);
+      window.scrollTo({ top: Math.max(0, targetY), behavior: 'smooth' });
+    }
+
+    function buildTracingLegendHtml(lensId, lensData) {
+      if (!lensData) return '';
+      if (lensId === 'skeleton') {
+        return '<div class="tp-legend"><span>opening &amp; closing lines bright · edit directly on the page</span></div>';
+      }
+      const items = [];
+      if (lensId === 'slips') {
+        if ((lensData.clashes || []).length) {
+          items.push('<span class="tp-legend-item"><span class="tp-swatch" style="background:var(--tp-copper)"></span>linked pair</span>');
+        }
+      } else {
+        const seen = new Set();
+        (lensData.spans || []).forEach(sp => {
+          if (sp.role && sp.role !== 'unaddressed' && TP_ROLE_LEGEND[sp.role] && !seen.has(sp.role)) {
+            seen.add(sp.role);
+            const info = TP_ROLE_LEGEND[sp.role];
+            items.push(`<span class="tp-legend-item"><span class="tp-swatch" style="background:${info.bg}"></span>${escapeHtml(info.label)}</span>`);
+          }
+        });
+        if ((lensData.two_ways || []).length) {
+          items.push('<span class="tp-legend-item"><span class="tp-swatch dotted"></span>reads two ways</span>');
+        }
+      }
+      return items.length ? `<div class="tp-legend">${items.join('')}</div>` : '<div class="tp-legend"></div>';
+    }
+
+    function buildTracingNotesListHtml(lensId, lensData) {
+      if (!lensData) return '';
+      if (lensId === 'skeleton' && Array.isArray(lensData.paragraphs) && lensData.paragraphs.length > 1) {
+        const maxShare = Math.max(0.01, ...lensData.paragraphs.map(pr => pr.share || 0));
+        const items = lensData.paragraphs.map(pr => {
+          const w = Math.max(10, Math.round(((pr.share || 0) / maxShare) * 28));
+          return `<button type="button" class="tp-skel-share-item" data-jump-start="${pr.start}" data-jump-end="${pr.open_range ? pr.open_range.end : pr.end}" title="Jump to paragraph ${escapeHtml(pr.num)}"><span>${escapeHtml(pr.num)}</span><span class="tp-share-track" style="width:28px"><span class="tp-share-fill" style="display:block;width:${w}px"></span></span><span>${escapeHtml(pr.share_label || '')}</span></button>`;
+        }).join('');
+        return `<div class="tp-skel-shares">${items}</div>`;
+      }
+      const rows = [];
+      if (lensId === 'voices' || lensId === 'time') {
+        (lensData.two_ways || []).forEach(tw => {
+          rows.push(`<button type="button" class="tp-note-row" data-jump-start="${tw.start}" data-jump-end="${tw.end}"><span class="tp-note-quote">“${escapeHtml(tw.quote)}”</span> — ${escapeHtml(tw.note)}</button>`);
+        });
+      } else if (lensId === 'open_ends') {
+        (lensData.spans || []).forEach(sp => {
+          const quote = sp.start_quote || sp.quote || '';
+          if (!quote) return;
+          const roleLabel = (TP_ROLE_LEGEND[sp.role] && TP_ROLE_LEGEND[sp.role].label) || sp.role || 'open end';
+          rows.push(`<button type="button" class="tp-note-row" data-jump-start="${sp.start}" data-jump-end="${sp.end}"><span class="tp-note-quote">“${escapeHtml(quote)}”</span> — ${escapeHtml(roleLabel)}</button>`);
+        });
+      } else if (lensId === 'slips') {
+        (lensData.clashes || []).forEach(cl => {
+          rows.push(`<button type="button" class="tp-note-row" data-jump-start="${cl.start_a}" data-jump-end="${cl.end_a}"><span class="tp-note-quote">“${escapeHtml(cl.quote_a)}”</span> ↔ <span class="tp-note-quote">“${escapeHtml(cl.quote_b)}”</span>${cl.note ? ` — ${escapeHtml(cl.note)}` : ''}</button>`);
+        });
+      }
+      return rows.length ? `<div class="tp-notes-list">${rows.join('')}</div>` : '';
+    }
+
+    function buildTracingRibbonHtml(rawText, lensId, lensData) {
+      const len = (rawText || '').length;
+      if (!lensData || len < 200) return '';
+      const segs = [];
+      if (lensId === 'skeleton') {
+        (lensData.paragraphs || []).forEach((pr, idx) => {
+          const left = (pr.start / len) * 100;
+          const width = Math.max(0.8, ((pr.end - pr.start) / len) * 100);
+          const bg = idx % 2 === 0 ? 'rgba(var(--metal), 0.36)' : 'rgba(var(--metal), 0.20)';
+          segs.push(`<div class="tp-ribbon-seg" style="left:${left.toFixed(2)}%;width:${width.toFixed(2)}%;background:${bg}"></div>`);
+        });
+      } else if (lensId === 'slips') {
+        (lensData.clashes || []).forEach((cl, idx) => {
+          const bg = idx % 3 === 0 ? 'var(--tp-copper)' : (idx % 3 === 1 ? 'var(--tp-platinum)' : 'var(--tp-rose)');
+          [[cl.start_a, cl.end_a], [cl.start_b, cl.end_b]].forEach(([s, e]) => {
+            const left = (s / len) * 100;
+            const width = Math.max(1.2, ((e - s) / len) * 100);
+            segs.push(`<div class="tp-ribbon-seg" style="left:${left.toFixed(2)}%;width:${width.toFixed(2)}%;background:${bg}"></div>`);
+          });
+        });
+      } else {
+        (lensData.spans || []).forEach(sp => {
+          if (!sp.role || sp.role === 'unaddressed') return;
+          const info = TP_ROLE_LEGEND[sp.role];
+          if (!info) return;
+          const left = (sp.start / len) * 100;
+          const width = Math.max(0.9, ((sp.end - sp.start) / len) * 100);
+          segs.push(`<div class="tp-ribbon-seg" style="left:${left.toFixed(2)}%;width:${width.toFixed(2)}%;background:${info.bg}"></div>`);
+        });
+      }
+      if (!segs.length) return '';
+      return `<div class="tp-ribbon" id="tpRibbon" title="Whole piece in miniature — click to jump">${segs.join('')}</div>`;
+    }
+
+    function renderTracingPaperBar(p, rawText) {
+      const wrap = document.getElementById('tracingPaperWrap');
+      if (!wrap) return;
+      if (!tableLensesOpen || diffMode) {
+        wrap.style.display = 'none';
+        return;
+      }
+      wrap.style.display = 'block';
+
+      const buttonsHtml = TRACING_LENSES.map((l, idx) => {
+        const isActive = activeTracingLens === l.id;
+        const sep = idx < TRACING_LENSES.length - 1 ? '<span class="tp-sep" aria-hidden="true">·</span>' : '';
+        const tip = isActive ? 'Click again or press Esc to lift this sheet' : `Lay ${l.label} tracing paper over your draft`;
+        return `<button type="button" class="tp-btn ${isActive ? 'active' : ''}" data-tp-lens="${l.id}" aria-pressed="${isActive ? 'true' : 'false'}" title="${escapeHtml(tip)}">${escapeHtml(l.label)}</button>${sep}`;
+      }).join('');
+
+      const branchNote = tableBranchedFrom
+        ? `<span class="tp-branch-tag">editing as ${escapeHtml(p.version_id)} (${escapeHtml(tableBranchedFrom)} kept)</span>`
+        : '';
+
+      const rightControls = '<button type="button" class="micro lit tp-refresh-btn" id="btnTpClose" title="Close tracing paper and return to desk">close ×</button>';
+
+      let captionBlock = '';
+      if (activeTracingLens) {
+        const lensMeta = TRACING_LENSES.find(l => l.id === activeTracingLens);
+        const lensData = getCachedTracingLens(p, rawText, activeTracingLens);
+        if ((bundleLoading && lensMeta && lensMeta.poweredBy === 'llm' && !lensData) || tracingLensLoading === activeTracingLens) {
+          captionBlock = `
+            <div class="tp-caption-block">
+              <p class="tp-caption quiet">Preparing ${escapeHtml(lensMeta ? lensMeta.label.toLowerCase() : activeTracingLens)} tracing paper…</p>
+            </div>
+          `;
+        } else if (tracingLensError || (bundleError && !lensData && lensMeta && lensMeta.poweredBy === 'llm')) {
+          const msg = tracingLensError || bundleError;
+          captionBlock = `
+            <div class="tp-caption-block">
+              <p class="tp-caption quiet">${escapeHtml(msg)}</p>
+              <div class="tp-meta-row">
+                <div class="tp-legend">${branchNote}</div>
+                <span class="tp-refresh-row">
+                  ${bundleNeedsKey ? '<button type="button" class="micro lit tp-refresh-btn" id="btnTpOpenKey" style="color:rgb(var(--metal))">add ai key →</button>' : ''}
+                  <button type="button" class="micro lit tp-refresh-btn" id="btnTpRefresh">try again ↺</button>
+                </span>
+              </div>
+            </div>
+          `;
+        } else if (lensData) {
+          const isLlm = lensMeta && lensMeta.poweredBy === 'llm';
+          const staleText = lensData.stale
+            ? (tableBranchedFrom ? `<span>read on ${escapeHtml(tableBranchedFrom)}</span>` : '<span>read before your latest edits</span>')
+            : '';
+          const refreshBit = isLlm
+            ? `<span class="tp-refresh-row">${branchNote}${staleText}<button type="button" class="micro lit tp-refresh-btn" id="btnTpRefresh" title="Re-read this lens on current text">refresh ↺</button></span>`
+            : (branchNote ? `<span class="tp-refresh-row">${branchNote}</span>` : '');
+          captionBlock = `
+            <div class="tp-caption-block">
+              <p class="tp-caption">${escapeHtml(lensData.caption || '')}</p>
+              ${buildTracingNotesListHtml(activeTracingLens, lensData)}
+              <div class="tp-meta-row">
+                ${buildTracingLegendHtml(activeTracingLens, lensData)}
+                ${refreshBit}
+              </div>
+              ${buildTracingRibbonHtml(rawText, activeTracingLens, lensData)}
+            </div>
+          `;
+        }
+      } else if (bundleLoading) {
+        captionBlock = `
+          <div class="tp-caption-block">
+            <p class="tp-caption quiet">Preparing tracing-paper sheets… Skeleton is ready now; click any sheet when you want to lay it over the draft.</p>
+          </div>
+        `;
+      } else if (bundleError) {
+        captionBlock = `
+          <div class="tp-caption-block">
+            <p class="tp-caption quiet">${escapeHtml(bundleError)}</p>
+            <div class="tp-meta-row">
+              <div class="tp-legend">${branchNote}</div>
+              <span class="tp-refresh-row">
+                ${bundleNeedsKey ? '<button type="button" class="micro lit tp-refresh-btn" id="btnTpOpenKey" style="color:rgb(var(--metal))">add ai key →</button>' : ''}
+                <button type="button" class="micro lit tp-refresh-btn" id="btnTpRetryBundle">try again ↺</button>
+              </span>
+            </div>
+          </div>
+        `;
+      } else if (branchNote) {
+        captionBlock = `<div class="tp-caption-block" style="padding-top:10px;"><p class="tp-caption quiet">Pick a sheet above to lay it lightly over your draft — you can edit straight on the page at any time.</p><div class="tp-meta-row" style="margin-top:8px;"><div class="tp-legend">${branchNote}</div></div></div>`;
+      } else {
+        captionBlock = `<div class="tp-caption-block" style="padding-top:12px;"><p class="tp-caption quiet">Pick a sheet above to lay it lightly over your draft — you can edit straight on the page at any time.</p></div>`;
+      }
+
+      wrap.innerHTML = `
+        <div class="tp-bar">
+          <div class="tp-bar-left" role="group" aria-label="Tracing-paper lenses">
+            <span class="micro tp-bar-label">tracing paper</span>
+            ${buttonsHtml}
+          </div>
+          <div style="display:inline-flex;align-items:baseline;gap:14px;">
+            ${rightControls}
+          </div>
+        </div>
+        ${captionBlock}
+      `;
+
+      wrap.querySelectorAll('[data-tp-lens]').forEach(btn => {
+        btn.addEventListener('click', () => toggleTracingLens(btn.dataset.tpLens, false));
+      });
+      wrap.querySelector('#btnTpClose')?.addEventListener('click', () => {
+        closeTracingTable();
+      });
+      wrap.querySelector('#btnTpOpenKey')?.addEventListener('click', () => {
+        promptBYOKIfNeeded();
+      });
+      wrap.querySelector('#btnTpRefresh')?.addEventListener('click', () => {
+        if (activeTracingLens) toggleTracingLens(activeTracingLens, true);
+      });
+      wrap.querySelector('#btnTpRetryBundle')?.addEventListener('click', () => {
+        openTracingTable(true);
+      });
+      wrap.querySelectorAll('[data-jump-start]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          jumpEditorToRange(Number(btn.dataset.jumpStart), Number(btn.dataset.jumpEnd));
+        });
+      });
+      wrap.querySelector('#tpRibbon')?.addEventListener('click', ev => {
+        const rect = ev.currentTarget.getBoundingClientRect();
+        const frac = Math.max(0, Math.min(1, (ev.clientX - rect.left) / Math.max(1, rect.width)));
+        const pos = Math.round(frac * (rawText || '').length);
+        jumpEditorToRange(pos, pos);
+      });
+    }
+
+    function closeTracingTable() {
+      resetTableOverlayState();
+      renderAll();
+    }
+
+    function scrollTracingBarIntoView() {
+      const wrap = document.getElementById('tracingPaperWrap');
+      if (!wrap) return;
+      const rect = wrap.getBoundingClientRect();
+      if (rect.top < 24 || rect.top > window.innerHeight - 120) {
+        wrap.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }
+
+    async function openTracingTable(forceFresh = false) {
+      const p = getPiece();
+      const ed = document.getElementById('deskEditor');
+      if (!p || !ed) return;
+      document.getElementById('keyPopoverForm')?.classList.remove('open');
+
+      if (diffMode) diffMode = false;
+
+      if (ed.dataset.key === `${currentSlug}:${p.version_id}`) {
+        p.version_texts[p.version_id] = ed.value;
+        p.paragraphs = parseRawToParagraphs(ed.value);
+      }
+      const curText = (p.version_texts[p.version_id] || ed.value || '').trim();
+      if (!curText) {
+        tableLensesOpen = true;
+        bundleNeedsKey = false;
+        bundleError = 'Write or paste a draft before putting it on the table.';
+        renderAll();
+        scrollTracingBarIntoView();
+        return;
+      }
+
+      if (draftDirty) {
+        await flushDraftSave();
+      }
+
+      tableLensesOpen = true;
+      tableFrozenVersion = p.version_id;
+      tableFrozenText = ed.value || curText;
+      tableBranchedFrom = null;
+      bundleError = null;
+      bundleNeedsKey = false;
+      tracingLensError = null;
+      if (!forceFresh) activeTracingLens = null; // always start with all five sheets off
+
+      const byV = (p.version_lenses && p.version_lenses[p.version_id]) || {};
+      const llmIds = ['voices', 'time', 'open_ends', 'slips'];
+      const allFresh = !forceFresh && llmIds.every(id => byV[id] && !byV[id].stale);
+      if (allFresh) {
+        bundleLoading = false;
+        renderAll();
+        scrollTracingBarIntoView();
+        return;
+      }
+
+      bundleLoading = true;
+      renderAll();
+      scrollTracingBarIntoView();
+
+      const targetSlug = currentSlug;
+      const targetV = p.version_id;
+      const res = await apiPost('/api/lenses/bundle', {
+        slug: targetSlug,
+        version: targetV,
+        text: tableFrozenText,
+        force_fresh: Boolean(forceFresh)
+      });
+
+      bundleLoading = false;
+      const targetPiece = STUDIO_DATA.pieces[targetSlug];
+      if (res && !res.__error && res.lenses && targetPiece) {
+        targetPiece.version_lenses = targetPiece.version_lenses || {};
+        const saved = {};
+        llmIds.forEach(id => {
+          if (res.lenses[id]) saved[id] = res.lenses[id];
+        });
+        targetPiece.version_lenses[targetV] = saved;
+        // If user already started editing into v2 while the v1 bundle was in flight, copy into active v2 as stale too.
+        if (targetPiece.version_id !== targetV && !targetPiece.version_lenses[targetPiece.version_id]) {
+          targetPiece.version_lenses[targetPiece.version_id] = JSON.parse(JSON.stringify(saved));
+          Object.values(targetPiece.version_lenses[targetPiece.version_id]).forEach(l => { l.stale = true; });
+        }
+      } else if (res && res.error === 'BYOK_REQUIRED') {
+        bundleNeedsKey = true;
+        bundleError = 'Skeleton works offline with no key. Add an AI key to light Voices, Time, Open ends, and Slips.';
+      } else {
+        bundleNeedsKey = false;
+        bundleError = (res && res.message) || 'Could not prepare the tracing-paper sheets right now.';
+      }
+      renderAll();
+    }
+
+    async function toggleTracingLens(lensId, forceFresh = false) {
+      const p = getPiece();
+      const ed = document.getElementById('deskEditor');
+      if (!p) return;
+      if (!forceFresh && activeTracingLens === lensId) {
+        activeTracingLens = null;
+        tracingLensError = null;
+        renderManuscript();
+        return;
+      }
+
+      const curText = (ed && ed.dataset.key === `${currentSlug}:${p.version_id}`)
+        ? ed.value
+        : (p.version_texts[p.version_id] || paragraphsToRawText(p.paragraphs));
+
+      if (!curText.trim()) {
+        activeTracingLens = lensId;
+        tracingLensError = 'Write or paste a draft first.';
+        renderManuscript();
+        return;
+      }
+
+      activeTracingLens = lensId;
+      tracingLensError = null;
+
+      if (lensId === 'skeleton') {
+        renderManuscript();
+        return;
+      }
+
+      const existing = !forceFresh ? getCachedTracingLens(p, curText, lensId) : null;
+      if (existing) {
+        renderManuscript();
+        return;
+      }
+      if (!forceFresh && bundleLoading) {
+        renderManuscript();
+        return;
+      }
+
+      tracingLensLoading = lensId;
+      renderManuscript();
+
+      const res = await apiPost('/api/lens', {
+        slug: currentSlug,
+        version: p.version_id,
+        lens: lensId,
+        text: curText,
+        force_fresh: Boolean(forceFresh)
+      });
+
+      if (tracingLensLoading === lensId) tracingLensLoading = null;
+      if (res && !res.__error && res.result) {
+        bundleNeedsKey = false;
+        p.version_lenses = p.version_lenses || {};
+        p.version_lenses[p.version_id] = { ...(p.version_lenses[p.version_id] || {}), ...(res.all_lenses || {}), [lensId]: res.result };
+      } else if (activeTracingLens === lensId) {
+        if (res && res.error === 'BYOK_REQUIRED') {
+          bundleNeedsKey = true;
+          tracingLensError = 'This reading sheet needs an AI key. Skeleton works offline right now without one.';
+        } else {
+          bundleNeedsKey = false;
+          tracingLensError = (res && res.message) || 'Could not lay this sheet right now.';
+        }
+      }
+      renderManuscript();
+    }
+
+    async function autoBranchOnFirstEdit(p, ed, prevText) {
+      if (autoBranchInFlight) return;
+      autoBranchInFlight = true;
+      const fromV = tableFrozenVersion;
+      const frozenText = tableFrozenText;
+      const newText = ed.value;
+
+      // Freeze v1 cleanly on the client and step straight into the next version without moving the caret.
+      p.version_texts[fromV] = frozenText;
+      const maxNum = p.versions.reduce((mx, v) => Math.max(mx, parseInt(String(v).replace(/\D/g, ''), 10) || 1), 1);
+      const nextV = `v${maxNum + 1}`;
+      if (!p.versions.includes(nextV)) p.versions.push(nextV);
+      p.version_texts[nextV] = newText;
+      p.version_notes = p.version_notes || {};
+      if (p.version_notes[fromV]) p.version_notes[nextV] = p.version_notes[fromV];
+      p.version_lenses = p.version_lenses || {};
+      if (p.version_lenses[fromV]) {
+        // Clone untouched v1 lenses into v2 FIRST so v1's offsets stay 100% intact.
+        const cloned = JSON.parse(JSON.stringify(p.version_lenses[fromV]));
+        Object.values(cloned).forEach(l => { l.stale = true; });
+        p.version_lenses[nextV] = cloned;
+      }
+
+      p.version_id = nextV;
+      p.paragraphs = parseRawToParagraphs(newText);
+      ed.dataset.key = `${currentSlug}:${nextV}`;
+      tableBranchedFrom = fromV;
+      tableFrozenVersion = null;
+
+      // Slide offsets ONLY on the new version (v2), leaving frozen v1 completely pure.
+      adjustLensOffsetsForEdit(prevText != null ? prevText : frozenText, newText, p);
+
+      // Re-render version pills, header, and tracing-paper strip without touching #deskEditor.value or focus.
+      renderTracingPaperBar(p, newText);
+      renderLightTableBackdrop(p, newText);
+      const vList = document.getElementById('versionList');
+      if (vList) {
+        // Refresh footer pills cleanly via renderManuscript (ed.dataset.key already matches so ed.value is untouched).
+        renderManuscript();
+      }
+      if (deskMarginMode === 'notes') renderDeskCompanion();
+
+      try {
+        // Persist the frozen v1 snapshot check first if needed, then create the v2 snapshot on disk.
+        const saved = await apiPost('/api/save', { slug: currentSlug, text: ed.value, snapshot: true });
+        if (saved && !saved.__error) {
+          const liveNow = ed.value;
+          const serverV = saved.version_label || formatVersionPill(saved.version_id);
+          if (serverV) {
+            p.version_id = serverV;
+            p.versions = saved.version_labels || p.versions;
+            p.version_texts[fromV] = frozenText;
+            p.version_texts[serverV] = liveNow;
+            ed.dataset.key = `${currentSlug}:${serverV}`;
+          }
+          if (liveNow !== newText) {
+            scheduleAutoSave();
+          }
+        }
+      } finally {
+        autoBranchInFlight = false;
+      }
+    }
+
+    async function runChangeSummary(forceFresh = false, triggerEl = null) {
+      const p = getPiece();
+      if (!p) return;
+      const currentTxt = p.version_texts[p.version_id] || paragraphsToRawText(p.paragraphs);
+      const fbKey = `${currentSlug}:${p.version_id}`;
+      if (!currentTxt.trim()) {
+        changeNoteFeedback = {
+          key: fbKey,
+          needsKey: false,
+          message: 'Write or paste prose on The Desk first.'
+        };
+        renderAll();
+        return;
+      }
+      if (triggerEl) {
+        pulseAlongSpine(triggerEl, document.getElementById('deskCompanionWrap'), 850);
+      }
+      const res = await apiPost('/api/changes', {
+        slug: currentSlug,
+        version: p.version_id,
+        text: currentTxt,
+        force_fresh: Boolean(forceFresh)
+      });
+      if (res && !res.__error) {
+        changeNoteFeedback = null;
+        if (res.piece) {
+          applyServerPieceData(currentSlug, res.piece);
+        } else if (res.change_note) {
+          p.version_changes = p.version_changes || {};
+          p.version_changes[p.version_id] = res.change_note;
+        }
+      } else if (res && res.__error) {
+        const needsKey = res.error === 'BYOK_REQUIRED';
+        const plainMsg = needsKey
+          ? 'Writing up what changed needs an AI key. You can still see every cut and addition offline with compare.'
+          : (res.message || 'Could not write up what changed right now.');
+        changeNoteFeedback = { key: fbKey, needsKey, message: plainMsg };
+      }
+      renderAll();
+    }
+
+    async function switchRoom(targetRoom) {
+      closeTransientPopovers();
+      if (targetRoom === 'table') {
+        await openTracingTable(false);
+        return;
+      }
+      resetTableOverlayState();
+      renderAll();
+    }
+
+    function renderAll() {
+      renderChrome();
+      renderManuscript();
+    }
+
+    // =========================================================================
+    // 5. EVENT WIRING & KEYBOARD ERGONOMICS
+    // =========================================================================
+    document.getElementById('deskEditor').addEventListener('input', () => {
+      const p = getPiece();
+      const ed = document.getElementById('deskEditor');
+      const newText = ed ? ed.value : '';
+      if (p) {
+        const prevText = lastEditorText;
+        lastEditorText = newText;
+        if (tableLensesOpen && tableFrozenVersion && p.version_id === tableFrozenVersion && !autoBranchInFlight && newText.trim() !== tableFrozenText.trim()) {
+          updateWordCountLabel();
+          autoBranchOnFirstEdit(p, ed, prevText);
+          return;
+        }
+        adjustLensOffsetsForEdit(prevText, newText, p);
+        if (tableLensesOpen && activeTracingLens) {
+          if (activeTracingLens === 'skeleton') {
+            renderTracingPaperBar(p, newText);
+          }
+          renderLightTableBackdrop(p, newText);
+        } else {
+          syncLightTableHeight();
+        }
+      } else {
+        lastEditorText = newText;
+      }
+      updateWordCountLabel();
+      scheduleAutoSave();
+    });
+
+    document.getElementById('deskEditor').addEventListener('blur', () => {
+      if (draftDirty) flushDraftSave();
+    });
+
+    window.addEventListener('beforeunload', () => {
+      const p = getPiece();
+      const ed = document.getElementById('deskEditor');
+      if (draftDirty && p && ed && !diffMode && navigator.sendBeacon) {
+        const blob = new Blob(
+          [JSON.stringify({ slug: currentSlug, version: p.version_id, text: ed.value, snapshot: false })],
+          { type: 'application/json' }
+        );
+        navigator.sendBeacon('/api/save', blob);
+      }
+    });
+
+    // + New Piece creation flow in top bar
+    document.getElementById('btnOpenNewPiece').addEventListener('click', () => {
+      document.getElementById('renamePieceForm')?.classList.remove('open');
+      const form = document.getElementById('newPieceForm');
+      const inp = document.getElementById('newPieceTitleInput');
+      form.classList.add('open');
+      inp.value = '';
+      inp.focus({ preventScroll: true });
+    });
+
+    document.getElementById('btnCancelNewPiece').addEventListener('click', () => {
+      document.getElementById('newPieceForm').classList.remove('open');
+    });
+
+    function openRenamePieceForm() {
+      const p = getPiece();
+      if (!p) return;
+      document.getElementById('newPieceForm')?.classList.remove('open');
+      const form = document.getElementById('renamePieceForm');
+      const inp = document.getElementById('renamePieceTitleInput');
+      if (!form || !inp) return;
+      form.classList.add('open');
+      inp.value = p.title || '';
+      inp.focus({ preventScroll: true });
+      inp.select();
+    }
+
+    document.getElementById('btnRenamePieceTop')?.addEventListener('click', openRenamePieceForm);
+    document.getElementById('nm')?.addEventListener('click', openRenamePieceForm);
+
+    document.getElementById('btnCancelRenamePiece')?.addEventListener('click', () => {
+      document.getElementById('renamePieceForm')?.classList.remove('open');
+    });
+
+    document.getElementById('renamePieceForm')?.addEventListener('submit', async e => {
+      e.preventDefault();
+      const inp = document.getElementById('renamePieceTitleInput');
+      const newTitle = (inp?.value || '').trim();
+      document.getElementById('renamePieceForm')?.classList.remove('open');
+      if (!newTitle) return;
+      await flushDraftSave();
+
+      const oldSlug = currentSlug;
+      const res = await apiPost('/api/piece/rename', { slug: oldSlug, title: newTitle });
+      if (res && !res.__error && res.piece) {
+        const newSlug = res.new_slug || res.piece.slug;
+        if (newSlug !== oldSlug && STUDIO_DATA.pieces[oldSlug]) {
+          STUDIO_DATA.pieces[newSlug] = STUDIO_DATA.pieces[oldSlug];
+          delete STUDIO_DATA.pieces[oldSlug];
+        }
+        currentSlug = newSlug;
+        applyServerPieceData(currentSlug, res.piece);
+        const ed = document.getElementById('deskEditor');
+        if (ed) ed.dataset.key = `${currentSlug}:${getPiece().version_id}`;
+      } else {
+        const p = getPiece();
+        if (p) p.title = newTitle.toLowerCase();
+      }
+      renderAll();
+    });
+
+    document.getElementById('newPieceForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      const inp = document.getElementById('newPieceTitleInput');
+      const title = inp.value.trim();
+      if (!title) return;
+      document.getElementById('newPieceForm').classList.remove('open');
+      await flushDraftSave();
+
+      const res = await apiPost('/api/piece', { title, text: '' });
+      if (res && res.piece) {
+        const slug = res.piece.slug;
+        applyServerPieceData(slug, res.piece);
+        currentSlug = slug;
+      } else {
+        const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'untitled';
+        STUDIO_DATA.pieces[slug] = createEmptyPieceState(slug, title);
+        currentSlug = slug;
+      }
+      diffMode = false;
+      resetTableOverlayState();
+      closeTransientPopovers();
+      const ed = document.getElementById('deskEditor');
+      if (ed) ed.dataset.key = '';
+      renderAll();
+    });
+
+    document.getElementById('navDesk').addEventListener('click', () => switchRoom('desk'));
+    document.getElementById('navTable').addEventListener('click', () => switchRoom('table'));
+    document.getElementById('navNotes')?.addEventListener('click', e => toggleDeskCompanion('notes', e.currentTarget));
+    document.getElementById('navDrawer')?.addEventListener('click', e => toggleDeskCompanion('drawer', e.currentTarget));
+    document.getElementById('brandHome').addEventListener('click', e => {
+      e.preventDefault();
+      switchRoom('desk');
+    });
+
+    document.getElementById('btnInviteTable').addEventListener('click', () => {
+      if (tableLensesOpen && !tableBranchedFrom) closeTracingTable();
+      else openTracingTable(false);
+    });
+
+    // + New Version button in footer
+    document.getElementById('btnNewVersion').addEventListener('click', async e => {
+      const p = getPiece();
+      const ed = document.getElementById('deskEditor');
+      const prevV = p.version_id;
+      const currentText = (!diffMode && ed.value) ? ed.value : (p.version_texts[prevV] || paragraphsToRawText(p.paragraphs));
+      p.version_texts[prevV] = currentText;
+
+      const maxNum = p.versions.reduce((max, v) => Math.max(max, parseInt(v.replace(/\D/g, ''), 10) || 1), 0);
+      const nextV = `v${maxNum + 1}`;
+      p.versions.push(nextV);
+      p.version_id = nextV;
+      p.version_texts[nextV] = currentText;
+      p.paragraphs = parseRawToParagraphs(currentText);
+      if (notesDirtyKey) await flushNotesSave(currentSlug, prevV);
+      p.version_notes = p.version_notes || {};
+      p.version_notes[nextV] = p.version_notes[prevV] || '';
+      compareTargetVersion = prevV;
+      diffMode = false;
+      draftDirty = false;
+      lastDeletedVersion = null;
+      resetTableOverlayState();
+      ed.dataset.key = `${currentSlug}:${nextV}`;
+
+      const saved = await apiPost('/api/save', {
+        slug: currentSlug,
+        text: currentText,
+        snapshot: true
+      });
+      if (saved && !saved.__error) {
+        applyServerPieceData(currentSlug, saved);
+        ed.dataset.key = `${currentSlug}:${p.version_id}`;
+      }
+
+      renderAll();
+      const r = e.currentTarget.getBoundingClientRect();
+      window.fizz(r.left + 30, r.top, 6);
+    });
+
+    // × Delete Version button in footer (with 1-click Undo)
+    document.getElementById('btnDeleteVersion').addEventListener('click', async () => {
+      const p = getPiece();
+      if (p.versions.length <= 1) return;
+      const ed = document.getElementById('deskEditor');
+      const delV = p.version_id;
+      const idx = p.versions.indexOf(delV);
+      const delText = (!diffMode && ed.value) ? ed.value : (p.version_texts[delV] || '');
+
+      lastDeletedVersion = {
+        slug: currentSlug,
+        version_id: delV,
+        index: idx,
+        text: delText
+      };
+
+      p.versions.splice(idx, 1);
+      delete p.version_texts[delV];
+
+      const fallbackIdx = Math.max(0, idx - 1);
+      p.version_id = p.versions[fallbackIdx] || p.versions[0];
+      const nextText = p.version_texts[p.version_id] || '';
+      p.paragraphs = parseRawToParagraphs(nextText);
+      ed.value = nextText;
+      lastEditorText = nextText;
+      ed.dataset.key = `${currentSlug}:${p.version_id}`;
+      diffMode = false;
+      draftDirty = false;
+      resetTableOverlayState();
+
+      const delRes = await apiPost('/api/delete-version', {
+        slug: currentSlug,
+        version: delV
+      });
+      if (delRes && !delRes.__error) {
+        applyServerPieceData(currentSlug, delRes);
+        ed.dataset.key = `${currentSlug}:${p.version_id}`;
+      }
+
+      renderAll();
+    });
+
+    // Undo Delete Version button in footer
+    document.getElementById('btnUndoDeleteVersion').addEventListener('click', async e => {
+      if (!lastDeletedVersion || lastDeletedVersion.slug !== currentSlug) return;
+      const p = getPiece();
+      const ed = document.getElementById('deskEditor');
+      if (!diffMode && ed.value) {
+        p.version_texts[p.version_id] = ed.value;
+      }
+
+      const { version_id, index, text } = lastDeletedVersion;
+      const insertAt = Math.min(Math.max(0, index), p.versions.length);
+      if (!p.versions.includes(version_id)) {
+        p.versions.splice(insertAt, 0, version_id);
+      }
+      p.version_texts[version_id] = text;
+      p.version_id = version_id;
+      p.paragraphs = parseRawToParagraphs(text);
+      ed.value = text;
+      lastEditorText = text;
+      ed.dataset.key = `${currentSlug}:${version_id}`;
+      diffMode = false;
+      lastDeletedVersion = null;
+
+      const restRes = await apiPost('/api/restore-version', {
+        slug: currentSlug,
+        version: version_id,
+        text
+      });
+      if (restRes && !restRes.__error) {
+        applyServerPieceData(currentSlug, restRes);
+        ed.dataset.key = `${currentSlug}:${p.version_id}`;
+      }
+
+      renderAll();
+      const r = e.currentTarget.getBoundingClientRect();
+      window.fizz(r.left + 20, r.top, 4);
+    });
+
+    // × Delete Entire Piece (with 1-click Undo in top bar)
+    async function deleteCurrentPiece() {
+      const p = getPiece();
+      if (!p) return;
+      const ed = document.getElementById('deskEditor');
+      if (!diffMode && ed && ed.value) {
+        p.version_texts[p.version_id] = ed.value;
+        p.paragraphs = parseRawToParagraphs(ed.value);
+      }
+
+      const deletedSlug = currentSlug;
+      lastDeletedPiece = {
+        slug: deletedSlug,
+        title: p.title || deletedSlug.replace(/-/g, ' '),
+        snapshot: JSON.parse(JSON.stringify(p))
+      };
+
+      delete STUDIO_DATA.pieces[deletedSlug];
+      draftDirty = false;
+      diffMode = false;
+      deskMarginMode = null;
+      resetTableOverlayState();
+      closeTransientPopovers();
+
+      const delRes = await apiPost('/api/piece/delete', { slug: deletedSlug });
+      if (delRes && delRes.piece && delRes.next_slug) {
+        applyServerPieceData(delRes.next_slug, delRes.piece);
+        currentSlug = delRes.next_slug;
+      } else {
+        const remainingSlugs = Object.keys(STUDIO_DATA.pieces);
+        if (remainingSlugs.length > 0) {
+          currentSlug = remainingSlugs[0];
+        } else {
+          STUDIO_DATA.pieces['untitled'] = createEmptyPieceState('untitled', 'untitled');
+          currentSlug = 'untitled';
+        }
+      }
+
+      if (ed) ed.dataset.key = '';
+      renderAll();
+    }
+
+    async function undoDeletePiece(triggerEl) {
+      if (!lastDeletedPiece) return;
+      await flushDraftSave();
+
+      const { slug, snapshot } = lastDeletedPiece;
+      STUDIO_DATA.pieces[slug] = snapshot;
+      currentSlug = slug;
+      lastDeletedPiece = null;
+      diffMode = false;
+
+      const restRes = await apiPost('/api/piece/restore', { slug });
+      if (restRes && restRes.piece) {
+        applyServerPieceData(slug, restRes.piece);
+      }
+
+      const ed = document.getElementById('deskEditor');
+      if (ed) ed.dataset.key = '';
+      renderAll();
+      if (triggerEl) {
+        const r = triggerEl.getBoundingClientRect();
+        window.fizz(r.left + 20, r.top, 5);
+      }
+    }
+
+    document.getElementById('btnDeletePieceTop')?.addEventListener('click', () => {
+      const p = getPiece();
+      if (!p) return;
+      document.getElementById('newPieceForm')?.classList.remove('open');
+      document.getElementById('renamePieceForm')?.classList.remove('open');
+      const box = document.getElementById('deletePieceConfirm');
+      const ttl = document.getElementById('deletePieceConfirmTitle');
+      if (ttl) ttl.textContent = p.title || currentSlug;
+      if (box) {
+        box.classList.add('open');
+        document.getElementById('btnCancelDeletePiece')?.focus({ preventScroll: true });
+      }
+    });
+    document.getElementById('btnConfirmDeletePiece')?.addEventListener('click', () => {
+      document.getElementById('deletePieceConfirm')?.classList.remove('open');
+      deleteCurrentPiece();
+    });
+    document.getElementById('btnCancelDeletePiece')?.addEventListener('click', () => {
+      document.getElementById('deletePieceConfirm')?.classList.remove('open');
+    });
+    document.getElementById('btnUndoDeletePieceTop')?.addEventListener('click', e => undoDeletePiece(e.currentTarget));
+
+    // Desk Companion footer toggles (drawer · notes)
+    document.getElementById('btnCompanionDrawer')?.addEventListener('click', e => toggleDeskCompanion('drawer', e.currentTarget));
+    document.getElementById('btnCompanionNotes')?.addEventListener('click', e => toggleDeskCompanion('notes', e.currentTarget));
+
+    // Clean Export bar toggles & downloads (.rtf, .md, print/pdf)
+    document.getElementById('btnToggleExport')?.addEventListener('click', () => {
+      exportBarOpen = !exportBarOpen;
+      renderManuscript();
+    });
+    document.getElementById('btnCloseExportBar')?.addEventListener('click', () => {
+      exportBarOpen = false;
+      renderManuscript();
+    });
+
+    async function triggerCleanExport(fmt) {
+      const p = getPiece();
+      const ed = document.getElementById('deskEditor');
+      if (!p) return;
+      if (!diffMode && ed && ed.value) {
+        p.version_texts[p.version_id] = ed.value;
+        await flushDraftSave();
+      }
+      const url = `/api/export?slug=${encodeURIComponent(currentSlug)}&version=${encodeURIComponent(p.version_id)}&format=${encodeURIComponent(fmt)}`;
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${currentSlug}-${p.version_id}.${fmt}`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    }
+
+    document.getElementById('btnExportRTF')?.addEventListener('click', () => triggerCleanExport('rtf'));
+    document.getElementById('btnExportMD')?.addEventListener('click', () => triggerCleanExport('md'));
+    document.getElementById('btnExportPrint')?.addEventListener('click', async () => {
+      if (draftDirty) await flushDraftSave();
+      window.print();
+    });
+
+    document.getElementById('btnToggleDiff').addEventListener('click', () => {
+      const p = getPiece();
+      const ed = document.getElementById('deskEditor');
+      if (!diffMode && ed.value) {
+        p.version_texts[p.version_id] = ed.value;
+      }
+      diffMode = !diffMode;
+      document.getElementById('keyPopoverForm')?.classList.remove('open');
+      renderManuscript();
+      if (diffMode) {
+        const diffEl = document.getElementById('diffSurface');
+        if (diffEl && diffEl.getBoundingClientRect().top < 24) {
+          diffEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      }
+    });
+
+    document.getElementById('btnCycleMetal').addEventListener('click', () => {
+      currentMetalIdx = (currentMetalIdx + 1) % METAL_KEYS.length;
+      applyMetal(METAL_KEYS[currentMetalIdx]);
+    });
+
+    document.getElementById('btnToggleSurface').addEventListener('click', () => {
+      const cur = document.documentElement.dataset.surface;
+      applySurface(cur === 'obsidian' ? 'daylight' : 'obsidian');
+    });
+
+    document.getElementById('btnToggleKeyPopover').addEventListener('click', () => {
+      document.getElementById('keyPopoverForm').classList.toggle('open');
+      document.getElementById('llmKeySavedStatus').textContent = '';
+    });
+
+    document.getElementById('btnCloseKeyPopover').addEventListener('click', () => {
+      document.getElementById('keyPopoverForm').classList.remove('open');
+    });
+
+    document.getElementById('llmProviderSelect')?.addEventListener('change', () => {
+      renderDiscoveredModels([]);
+      const statusEl = document.getElementById('llmKeySavedStatus');
+      if (statusEl) statusEl.textContent = '';
+    });
+
+    document.getElementById('btnFetchLiveModels')?.addEventListener('click', async () => {
+      const provider = document.getElementById('llmProviderSelect').value;
+      const apiKey = document.getElementById('llmApiKeyInput').value.trim();
+      const customInp = document.getElementById('llmCustomModelInput');
+      const statusEl = document.getElementById('llmKeySavedStatus');
+      if (statusEl) statusEl.textContent = 'fetching live models…';
+      const res = await apiPost('/api/llm-models', { provider, api_key: apiKey || undefined });
+      if (!res || res.__error || res.error) {
+        if (statusEl) statusEl.textContent = (res && (res.error || res.message)) || 'could not fetch models';
+        return;
+      }
+      const models = res.models || [];
+      renderDiscoveredModels(models);
+      if (models.length > 0) {
+        if (customInp && !customInp.value.trim()) {
+          customInp.value = models[0];
+        }
+        if (statusEl) statusEl.textContent = `✓ ${models.length} live model(s) found`;
+      } else {
+        if (statusEl) statusEl.textContent = '0 models returned';
+      }
+    });
+
+    document.getElementById('keyPopoverForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      const provider = document.getElementById('llmProviderSelect').value;
+      const model = (document.getElementById('llmCustomModelInput')?.value || '').trim();
+      const apiKey = document.getElementById('llmApiKeyInput').value.trim();
+      const statusEl = document.getElementById('llmKeySavedStatus');
+      if (!model) {
+        if (statusEl) statusEl.textContent = 'enter a model ID or click list models ↺';
+        document.getElementById('llmCustomModelInput')?.focus();
+        return;
+      }
+      if (statusEl) statusEl.textContent = 'verifying model…';
+      const payload = { provider, model, validate: true };
+      if (apiKey) payload.api_key = apiKey;
+      const res = await apiPost('/api/llm-config', payload);
+      if (res && !res.__error) {
+        applyServerLLMStatus(res);
+        document.getElementById('llmApiKeyInput').value = '';
+        if (res.validation && res.validation.valid === false) {
+          if (statusEl) statusEl.textContent = res.validation.error || 'model validation failed';
+          return;
+        }
+        if (statusEl) {
+          statusEl.textContent = (res.validation && res.validation.message) || `✓ saved ${provider} · ${model}`;
+        }
+        setTimeout(() => {
+          document.getElementById('keyPopoverForm').classList.remove('open');
+        }, 700);
+      } else if (statusEl) {
+        statusEl.textContent = (res && res.message) || 'save failed';
+      }
+    });
+
+    // Quiet Keyboard Shortcuts (Cmd/Ctrl+Shift+X cut to drawer, Escape close)
+    window.addEventListener('keydown', e => {
+      if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key.toLowerCase() === 'x') {
+        if (!diffMode) {
+          e.preventDefault();
+          cutSelectionToDrawer(document.getElementById('btnCompanionDrawer'));
+        }
+      } else if (e.key === 'Escape') {
+        const newPieceForm = document.getElementById('newPieceForm');
+        const renamePieceForm = document.getElementById('renamePieceForm');
+        const deletePieceConfirm = document.getElementById('deletePieceConfirm');
+        const keyPopoverForm = document.getElementById('keyPopoverForm');
+        if (keyPopoverForm && keyPopoverForm.classList.contains('open')) {
+          keyPopoverForm.classList.remove('open');
+        } else if (deletePieceConfirm && deletePieceConfirm.classList.contains('open')) {
+          deletePieceConfirm.classList.remove('open');
+        } else if (renamePieceForm && renamePieceForm.classList.contains('open')) {
+          renamePieceForm.classList.remove('open');
+        } else if (newPieceForm && newPieceForm.classList.contains('open')) {
+          newPieceForm.classList.remove('open');
+        } else if (exportBarOpen) {
+          exportBarOpen = false;
+          renderManuscript();
+        } else if (deskMarginMode) {
+          deskMarginMode = null;
+          renderAll();
+        } else if (activeTracingLens) {
+          activeTracingLens = null;
+          tracingLensError = null;
+          hideTracingTooltip();
+          renderManuscript();
+        } else if (diffMode) {
+          diffMode = false;
+          renderManuscript();
+        }
+      }
+    });
+
+    window.addEventListener('resize', () => {
+      syncLightTableHeight();
+    });
+
+    attachCaretFizz(document.getElementById('deskEditor'));
+    try {
+      const savedMetal = localStorage.getItem('studio_metal');
+      if (savedMetal && METALS[savedMetal]) applyMetal(savedMetal);
+      else applyMetal('silver');
+      const savedSurface = localStorage.getItem('studio_surface');
+      if (savedSurface) applySurface(savedSurface);
+    } catch (_) {
+      applyMetal('silver');
+    }
+    seatOnHorizon('sv', 'nm', 0.095, 0.15);
+    renderAll();
+    bootstrapFromServer();
+  </script>
+  <div id="tpTooltip" class="tp-tooltip" role="tooltip" aria-hidden="true"></div>
+</body>
+</html>

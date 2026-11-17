@@ -1,0 +1,35 @@
+name: CI
+
+on:
+  push:
+    branches: ["main", "master"]
+  pull_request:
+    branches: ["main", "master"]
+
+jobs:
+  verify-studio:
+    name: Studio & Packaging Suite (${{ matrix.os }}, Python ${{ matrix.python-version }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+        python-version: ["3.10", "3.11", "3.12"]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Build macOS .app bundle
+        run: bash packaging/macos/build_macos_app.sh
+
+      - name: Run unit & integration tests
+        run: PYTHONPATH=. python3 -m unittest discover -s tests -v
+
+      - name: Verify macOS app headless health check
+        run: PYTHONPATH=. python3 -m studio_harness.macos_app --check-only

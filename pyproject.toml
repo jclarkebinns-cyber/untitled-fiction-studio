@@ -1,0 +1,40 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "untitled-fiction-studio"
+version = "1.0.0"
+description = "A file-first fiction drafting studio built on one rule: AI for reportage, not taste."
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.10"
+authors = [
+  { name = "Jai Clarke-Binns" }
+]
+keywords = ["fiction", "writing", "literary", "drafting", "tracing-paper", "macos", "byok"]
+classifiers = [
+  "Development Status :: 5 - Production/Stable",
+  "Environment :: MacOS X",
+  "Environment :: Web Environment",
+  "Intended Audience :: End Users/Desktop",
+  "License :: OSI Approved :: MIT License",
+  "Operating System :: MacOS :: MacOS X",
+  "Operating System :: POSIX :: Linux",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+]
+dependencies = []
+
+[project.scripts]
+untitled-studio = "studio_harness.server:main"
+untitled-studio-macos = "studio_harness.macos_app:main"
+untitled-studio-cli = "studio_harness.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["studio_harness*"]
+
+[tool.setuptools.package-data]
+studio_harness = ["static/*"]
