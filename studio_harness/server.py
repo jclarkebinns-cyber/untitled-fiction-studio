@@ -124,6 +124,19 @@ class StudioRequestHandler(BaseHTTPRequestHandler):
                 self.wfile.write(content)
                 return
 
+        if path.startswith("/fonts/") and path.endswith(".woff2"):
+            font_name = Path(path).name
+            font_file = STATIC_DIR / "fonts" / font_name
+            if font_file.is_file():
+                content = font_file.read_bytes()
+                self.send_response(200)
+                self.send_header("Content-Type", "font/woff2")
+                self.send_header("Content-Length", str(len(content)))
+                self.send_header("Cache-Control", "public, max-age=31536000, immutable")
+                self.end_headers()
+                self.wfile.write(content)
+                return
+
         self.send_error(404, "Not Found")
 
     def do_POST(self) -> None:
