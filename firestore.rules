@@ -1,0 +1,160 @@
+rules_version = '2';
+
+// Assumed Data Model:
+// Collection pieces (ID: "{ownerId}__{slug}") -> fields:
+//   ownerId: string (required, immutable, == request.auth.uid, size 1..128)
+//   slug: string (required, immutable, ^[a-z0-9_-]{1,100}$)
+//   title: string (required, size 1..200)
+//   versions: list of unique version ID strings (required, size 1..100)
+//   latestVersion: string (required, ^v[0-9]{3,6}$, must be in versions)
+//   versionTexts: map of versionId -> draft text (required, keys match versions, latestVersion string size <= 500000)
+//   versionNotes: map of versionId -> notes text (required, keys subset of versions, latestVersion string size <= 100000 when present)
+//   seeds: list of Cut & Seed Drawer maps (required, size 0..500)
+//   deletedSeedIds: list of deleted seed ID strings (required, size 0..500)
+//   deleted: bool (required)
+//   createdAt: number (required, immutable, > 0)
+//   updatedAt: number (required, >= createdAt)
+//   updatedBy: string (required, 'web' or 'macos')
+//
+// Access Matrix:
+// Collection pieces ->
+//   get: owner only (existing doc ownerId == uid, or non-existent doc with pieceId prefixed by uid + '__')
+//   list: owner only (isAuthenticated() && resource.data.ownerId == request.auth.uid)
+//   create: owner only (isValidPiece, ownerId == uid, pieceId == uid + '__' + slug)
+//   update: owner only (resource.data.ownerId == uid, immutable ownerId/slug/createdAt, isValidPiece)
+//   delete: owner only (resource.data.ownerId == request.auth.uid)
+// All other paths -> denied by default.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function hasRequiredFields(data, fields) {
+      return data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(data, fields) {
+      return data.keys().hasOnly(fields);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isValidSlug(slug) {
+      return slug is string
+        && slug.size() >= 1
+        && slug.size() <= 100
+        && slug.matches("^[a-z0-9_-]+$");
+    }
+
+    function isValidVersionId(vid) {
+      return vid is string
+        && vid.size() >= 4
+        && vid.size() <= 16
+        && vid.matches("^v[0-9]{3,6}$");
+    }
+
+    function isValidPiece(data) {
+      return hasRequiredFields(data, [
+          'ownerId',
+          'slug',
+          'title',
+          'versions',
+          'latestVersion',
+          'versionTexts',
+          'versionNotes',
+          'seeds',
+          'deletedSeedIds',
+          'deleted',
+          'createdAt',
+          'updatedAt',
+          'updatedBy'
+        ])
+        && hasOnlyAllowedFields(data, [
+          'ownerId',
+          'slug',
+          'title',
+          'versions',
+          'latestVersion',
+          'versionTexts',
+          'versionNotes',
+          'seeds',
+          'deletedSeedIds',
+          'deleted',
+          'createdAt',
+          'updatedAt',
+          'updatedBy'
+        ])
+        && data.ownerId is string
+        && data.ownerId.size() >= 1
+        && data.ownerId.size() <= 128
+        && isValidSlug(data.slug)
+        && data.title is string
+        && data.title.size() >= 1
+        && data.title.size() <= 200
+        && data.versions is list
+        && data.versions.size() >= 1
+        && data.versions.size() <= 100
+        && data.versions.toSet().size() == data.versions.size()
+        && isValidVersionId(data.latestVersion)
+        && data.latestVersion in data.versions
+        && data.versionTexts is map
+        && data.versionTexts.keys().size() >= 1
+        && data.versionTexts.keys().size() <= 100
+        && data.versionTexts.keys().hasAll(data.versions)
+        && data.versionTexts.keys().hasOnly(data.versions)
+        && data.versionTexts[data.latestVersion] is string
+        && data.versionTexts[data.latestVersion].size() <= 500000
+        && data.versionNotes is map
+        && data.versionNotes.keys().size() <= 100
+        && data.versionNotes.keys().hasOnly(data.versions)
+        && (!(data.latestVersion in data.versionNotes)
+            || (data.versionNotes[data.latestVersion] is string
+                && data.versionNotes[data.latestVersion].size() <= 100000))
+        && data.seeds is list
+        && data.seeds.size() <= 500
+        && data.deletedSeedIds is list
+        && data.deletedSeedIds.size() <= 500
+        && data.deleted is bool
+        && data.createdAt is number
+        && data.createdAt > 0
+        && data.updatedAt is number
+        && data.updatedAt >= data.createdAt
+        && data.updatedBy is string
+        && (data.updatedBy == 'web' || data.updatedBy == 'macos');
+    }
+
+    match /pieces/{pieceId} {
+      allow get: if isAuthenticated()
+        && (
+          (resource != null && resource.data.ownerId == request.auth.uid)
+          || (resource == null
+              && pieceId.size() > request.auth.uid.size() + 2
+              && pieceId[0:request.auth.uid.size() + 2] == request.auth.uid + '__')
+        );
+
+      allow list: if isAuthenticated()
+        && resource.data.ownerId == request.auth.uid;
+
+      allow create: if isAuthenticated()
+        && isValidPiece(request.resource.data)
+        && request.resource.data.ownerId == request.auth.uid
+        && pieceId == request.auth.uid + '__' + request.resource.data.slug;
+
+      allow update: if isAuthenticated()
+        && resource.data.ownerId == request.auth.uid
+        && areImmutableFieldsUnchanged(['ownerId', 'slug', 'createdAt'])
+        && isValidPiece(request.resource.data);
+
+      allow delete: if isAuthenticated()
+        && resource.data.ownerId == request.auth.uid;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

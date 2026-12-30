@@ -456,7 +456,7 @@ def main(argv: Optional[list[str]] = None) -> int:
 
     # Single-instance check: if already running on preferred port, open native window against it
     if not args.check_only and is_studio_running_on_port(args.port, host=host):
-        url = f"http://{host}:{args.port}"
+        url = f"http://localhost:{args.port}"
         launch_native_window(url)
         return 0
 
@@ -465,7 +465,7 @@ def main(argv: Optional[list[str]] = None) -> int:
     server_thread = threading.Thread(target=server.serve_forever, name="StudioHTTPServer", daemon=True)
     server_thread.start()
 
-    url = f"http://{host}:{port}"
+    url = f"http://localhost:{port}"
     # Wait up to 3 seconds for server readiness
     for _ in range(30):
         if is_studio_running_on_port(port, host=host):

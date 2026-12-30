@@ -23,6 +23,16 @@ dist/
 story-studio/backups/
 **/.trash/
 
+# Personal Firebase / Cloud Run deployment config (Bring Your Own Firebase — never commit)
+.firebaserc
+firebase-applet-config.json
+firestore.personal.rules
+studio_harness/firebase_config.json
+studio_harness/cloud_url.txt
+**/.cloud_auth.json
+**/.cloud_config.json
+**/.sync_state.json
+
 # macOS / Editor / OS metadata
 .DS_Store
 .AppleDouble

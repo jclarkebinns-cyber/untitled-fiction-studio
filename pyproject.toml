@@ -37,4 +37,4 @@ untitled-studio-cli = "studio_harness.cli:main"
 include = ["studio_harness*"]
 
 [tool.setuptools.package-data]
-studio_harness = ["static/*", "static/fonts/*"]
+studio_harness = ["static/*", "static/fonts/*", "firebase_config.json", "cloud_url.txt"]

@@ -1,0 +1,91 @@
+{
+  "entities": {
+    "Piece": {
+      "title": "Fiction Piece",
+      "description": "A single fiction piece owned by one writer, including all version drafts, per-version notes, Cut & Seed Drawer entries, and soft-delete metadata for offline-first two-way sync.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the writer who owns this piece (immutable).",
+          "maxLength": 128
+        },
+        "slug": {
+          "type": "string",
+          "description": "Canonical kebab-case piece identifier matching the document ID suffix (immutable).",
+          "maxLength": 100,
+          "pattern": "^[a-z0-9_-]{1,100}$"
+        },
+        "title": {
+          "type": "string",
+          "description": "Lowercase display title of the piece.",
+          "maxLength": 200
+        },
+        "versions": {
+          "type": "array",
+          "description": "Ordered list of canonical version IDs such as v001, v002."
+        },
+        "latestVersion": {
+          "type": "string",
+          "description": "Most recent canonical version ID (e.g., v001).",
+          "maxLength": 16,
+          "pattern": "^v[0-9]{3,6}$"
+        },
+        "versionTexts": {
+          "type": "object",
+          "description": "Map from canonical version ID (v001) to manuscript Markdown text."
+        },
+        "versionNotes": {
+          "type": "object",
+          "description": "Map from canonical version ID (v001) to writer notes Markdown text."
+        },
+        "seeds": {
+          "type": "array",
+          "description": "List of Cut & Seed Drawer item objects ({ id, text, tag, origin, version_id })."
+        },
+        "deletedSeedIds": {
+          "type": "array",
+          "description": "List of deleted seed IDs preserved as tombstones for conflict-safe sync."
+        },
+        "deleted": {
+          "type": "boolean",
+          "description": "Soft-delete flag allowing undo and safe trash synchronization across devices."
+        },
+        "createdAt": {
+          "type": "number",
+          "description": "Creation epoch timestamp in milliseconds (immutable)."
+        },
+        "updatedAt": {
+          "type": "number",
+          "description": "Last modification epoch timestamp in milliseconds."
+        },
+        "updatedBy": {
+          "type": "string",
+          "description": "Originating client surface ('web' or 'macos').",
+          "maxLength": 32
+        }
+      },
+      "required": [
+        "ownerId",
+        "slug",
+        "title",
+        "versions",
+        "latestVersion",
+        "versionTexts",
+        "versionNotes",
+        "seeds",
+        "deletedSeedIds",
+        "deleted",
+        "createdAt",
+        "updatedAt",
+        "updatedBy"
+      ]
+    }
+  },
+  "firestore": {
+    "/pieces/{pieceId}": {
+      "schema": "Piece",
+      "description": "Private fiction pieces keyed by '{ownerId}__{slug}', readable and writable only by the owning authenticated user."
+    }
+  }
+}

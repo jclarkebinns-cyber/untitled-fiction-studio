@@ -62,6 +62,10 @@ open "dist/Untitled Fiction Studio.app"
 
 When Xcode Command Line Tools (`clang`) are present, the script compiles the native Objective-C host ([`packaging/macos/macos_native_window.m`](packaging/macos/macos_native_window.m)) directly into the bundle; otherwise [`studio_harness/macos_app.py`](studio_harness/macos_app.py) bridges to `AppKit` and `WebKit` via Python `ctypes`. On launch, the desktop app stores manuscripts in `~/Documents/StoryStudio`.
 
+### Optional Cloud Sync (Bring Your Own Firebase)
+
+By default the studio runs 100% offline with zero network calls. If you also want to draft from Chrome on a locked-down machine and automatically sync with your offline-first MacBook `.app` (including plane mode and conflict-safe version snapshots), you can connect **your own** Firebase / Google Cloud project so you control your data and budget — see [`CLOUD_SYNC.md`](CLOUD_SYNC.md).
+
 ---
 
 ## Keyboard Shortcuts

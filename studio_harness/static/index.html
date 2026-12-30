@@ -984,6 +984,168 @@
       box-shadow: var(--metal-glow);
       display: inline-block;
     }
+    .sync-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--ink-4);
+      display: inline-block;
+      transition: background 180ms ease, box-shadow 180ms ease;
+    }
+    .sync-dot.synced {
+      background: rgb(var(--metal));
+      box-shadow: var(--metal-glow);
+    }
+    .sync-dot.syncing {
+      background: rgb(var(--metal));
+      opacity: 0.6;
+    }
+    .sync-dot.offline {
+      background: var(--ink-3);
+    }
+    .sync-dot.error {
+      background: #c86d6d;
+    }
+
+    /* Quiet Cloud Sync Sheet */
+    .cloud-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.52);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 60;
+      padding: 20px;
+    }
+    [data-surface="daylight"] .cloud-backdrop {
+      background: rgba(24, 22, 18, 0.28);
+    }
+    .cloud-backdrop.open { display: flex; }
+    .cloud-sheet {
+      width: 100%;
+      max-width: 390px;
+      background: var(--bg);
+      border: 1px solid var(--line-2);
+      padding: 26px 26px 22px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .cloud-sheet-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .cloud-sheet-title {
+      font-family: var(--serif);
+      font-weight: 300;
+      font-size: 20px;
+      letter-spacing: 0.01em;
+      color: var(--ink);
+      margin: 0;
+    }
+    .cloud-sheet-sub {
+      font-size: 12px;
+      line-height: 1.55;
+      color: var(--ink-3);
+      margin: 0;
+    }
+    .cloud-btn-primary {
+      width: 100%;
+      padding: 10px 14px;
+      border: 1px solid rgba(var(--metal), 0.55);
+      color: var(--ink);
+      font-size: 12px;
+      letter-spacing: 0.04em;
+      text-align: center;
+      background: rgba(var(--metal), 0.06);
+      transition: background 150ms ease, border-color 150ms ease;
+    }
+    .cloud-btn-primary:hover {
+      background: rgba(var(--metal), 0.14);
+      border-color: rgb(var(--metal));
+    }
+    .cloud-divider {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 10px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--ink-4);
+    }
+    .cloud-divider::before,
+    .cloud-divider::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--line);
+    }
+    .cloud-form {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .cloud-input {
+      width: 100%;
+      padding: 9px 10px;
+      border: 1px solid var(--line-2);
+      background: transparent;
+      color: var(--ink);
+      font-size: 12px;
+      outline: none;
+    }
+    .cloud-input:focus {
+      border-color: rgba(var(--metal), 0.75);
+    }
+    .cloud-form-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 2px;
+    }
+    .cloud-btn-secondary {
+      padding: 7px 12px;
+      border: 1px solid var(--line-2);
+      color: var(--ink-2);
+      font-size: 11px;
+      letter-spacing: 0.03em;
+      transition: border-color 150ms ease, color 150ms ease;
+    }
+    .cloud-btn-secondary:hover {
+      border-color: rgba(var(--metal), 0.65);
+      color: var(--ink);
+    }
+    .cloud-msg {
+      font-size: 11.5px;
+      line-height: 1.5;
+      color: var(--ink-2);
+      padding: 9px 11px;
+      border-left: 2px solid rgba(var(--metal), 0.7);
+      background: rgba(var(--metal), 0.06);
+      display: none;
+    }
+    .cloud-msg.open { display: block; }
+    .cloud-msg.err {
+      border-left-color: #c86d6d;
+      background: rgba(200, 109, 109, 0.08);
+    }
+    .cloud-meta-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 11.5px;
+      color: var(--ink-3);
+      padding-top: 6px;
+      border-top: 1px solid var(--line);
+    }
 
     @media (max-width: 960px) {
       :root { --pad: 24px; }
@@ -1153,11 +1315,69 @@
 
     <!-- Whisper-Quiet Ambient Corner -->
     <div class="ambient-corner">
+      <button type="button" class="ambient-btn" id="btnCloudSync" title="Cloud sync & account" style="display:none">
+        <span class="sync-dot" id="syncDot" aria-hidden="true"></span>
+        <span id="syncLabel">cloud</span>
+      </button>
       <button type="button" class="ambient-btn" id="btnCycleMetal" title="Cycle accent metal">
         <span class="metal-dot" aria-hidden="true"></span>
         <span id="metalLabel">silver</span>
       </button>
       <button type="button" class="ambient-btn" id="btnToggleSurface" title="Switch theme" aria-label="Switch theme">☾ dark</button>
+    </div>
+
+    <!-- Quiet Cloud Sync & Sign-In Sheet -->
+    <div class="cloud-backdrop" id="cloudModal" role="dialog" aria-modal="true" aria-labelledby="cloudModalTitle">
+      <div class="cloud-sheet">
+        <div class="cloud-sheet-head">
+          <h2 class="cloud-sheet-title" id="cloudModalTitle">cloud studio</h2>
+          <button type="button" class="nav-btn" id="btnCloseCloudModal" aria-label="Close cloud panel">×</button>
+        </div>
+        <p class="cloud-sheet-sub" id="cloudModalSub">Sign in to keep your drafts, versions, notes, and drawer synchronized between Chrome and your MacBook.</p>
+
+        <div class="cloud-msg" id="cloudMsg" role="status"></div>
+
+        <!-- Bring-Your-Own-Firebase setup view (local app when unconfigured) -->
+        <form class="cloud-form" id="cloudSetupView" style="display:none;">
+          <textarea class="cloud-input" id="cloudConfigJsonInput" rows="5" placeholder='Paste your Firebase Web App config JSON ({"apiKey": "...", "projectId": "...", "firestoreDatabaseId": "untitled-fiction-studio-db"})' style="font-family:var(--mono, monospace);font-size:11px;resize:vertical;"></textarea>
+          <input type="url" class="cloud-input" id="cloudUrlInput" placeholder="Hosted studio URL (optional, e.g. https://my-studio.cloud.run)" autocomplete="off" />
+          <div class="cloud-form-row">
+            <button type="submit" class="cloud-btn-secondary" style="color:var(--ink)">save firebase config</button>
+            <button type="button" class="nav-btn" id="btnCancelCloudSetup" style="display:none">cancel</button>
+          </div>
+        </form>
+
+        <!-- Signed-out view -->
+        <div id="cloudSignedOutView" style="display:flex;flex-direction:column;gap:14px;">
+          <button type="button" class="cloud-btn-primary" id="btnCloudGoogle">continue with google</button>
+          <a id="cloudBrowserFallbackLink" class="cloud-btn-secondary" href="#" target="_blank" rel="noopener noreferrer" style="display:none;text-align:center;text-decoration:none;">open in browser to sign in ↗</a>
+
+          <div class="cloud-divider"><span>or email</span></div>
+
+          <form class="cloud-form" id="cloudEmailForm">
+            <input type="email" class="cloud-input" id="cloudEmailInput" placeholder="email address" autocomplete="email" required />
+            <input type="password" class="cloud-input" id="cloudPasswordInput" placeholder="password" autocomplete="current-password" required />
+            <div class="cloud-form-row">
+              <button type="submit" class="cloud-btn-secondary" id="btnCloudEmailSignIn" style="color:var(--ink)">sign in</button>
+              <button type="button" class="nav-btn" id="btnCloudEmailCreate">create account</button>
+            </div>
+          </form>
+          <div class="cloud-meta-row" id="cloudLocalProjectRow" style="display:none;">
+            <span id="cloudProjectLabel"></span>
+            <button type="button" class="nav-btn" id="btnEditCloudConfig">change firebase</button>
+          </div>
+        </div>
+
+        <!-- Signed-in view -->
+        <div id="cloudSignedInView" style="display:none;flex-direction:column;gap:12px;">
+          <div style="font-size:12px;color:var(--ink-2);" id="cloudAccountEmail"></div>
+          <div style="font-size:11.5px;color:var(--ink-3);line-height:1.5;" id="cloudSyncDetail"></div>
+          <div class="cloud-meta-row">
+            <button type="button" class="cloud-btn-secondary" id="btnCloudSyncNow">sync now</button>
+            <button type="button" class="nav-btn" id="btnCloudSignOut">sign out</button>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -1460,7 +1680,16 @@
       clearSkeletonBackdrop();
     }
 
+    let studioMode = 'local';
+    let studioCloudUrl = '';
+    let cloudClient = null;
+    let lastLocalSyncRev = 0;
+    let lastCloudStatus = { configured: false, signed_in: false, email: '', state: 'local', last_synced_at: null, last_error: '', conflicts: [] };
+
     async function apiPost(path, payload) {
+      if (studioMode === 'cloud' && cloudClient && !path.startsWith('/api/config') && !path.startsWith('/api/export')) {
+        return await cloudClient.handleApiPost(path, payload);
+      }
       try {
         const res = await fetch(path, {
           method: 'POST',
@@ -1473,34 +1702,47 @@
         }
         return data;
       } catch (_) {
-        return { __error: true, status: 0, message: 'Could not reach the local studio server.' };
+        return { __error: true, status: 0, message: 'Could not reach the studio server.' };
       }
     }
     async function apiGet(path) {
+      if (studioMode === 'cloud' && cloudClient && !path.startsWith('/api/config')) {
+        return await cloudClient.handleApiGet(path);
+      }
       try {
         const res = await fetch(path, { cache: 'no-store' });
         return res.ok ? await res.json() : null;
       } catch (_) { return null; }
     }
 
-    function applyServerPieceData(slug, pdata) {
+    function applyServerPieceData(slug, pdata, options = {}) {
       if (!pdata || pdata.__error) return;
+      const preserveActive = Boolean(options.preserveActive && slug === currentSlug && draftDirty);
       const existing = STUDIO_DATA.pieces[slug] || createEmptyPieceState(slug, pdata.title || slug.replace(/-/g, ' '));
+      const prevVersionId = existing.version_id;
+      const prevActiveText = existing.version_texts[prevVersionId];
       const vLabels = (pdata.version_labels && pdata.version_labels.length)
         ? pdata.version_labels
         : (pdata.versions || ['v001']).map(formatVersionPill);
-      const activeV = pdata.version_label || formatVersionPill(pdata.version_id || vLabels[vLabels.length - 1]);
+      const activeV = (options.keepVersion && vLabels.includes(prevVersionId))
+        ? prevVersionId
+        : (pdata.version_label || formatVersionPill(pdata.version_id || vLabels[vLabels.length - 1]));
       existing.slug = slug;
       existing.title = (pdata.title || existing.title || 'untitled').toLowerCase();
       existing.versions = vLabels;
       existing.version_id = activeV;
       if (pdata.version_texts) {
         Object.entries(pdata.version_texts).forEach(([k, val]) => {
-          existing.version_texts[formatVersionPill(k)] = (val || '').trim();
+          const lbl = formatVersionPill(k);
+          if (preserveActive && lbl === prevVersionId) return;
+          existing.version_texts[lbl] = (val || '').trim();
         });
       }
-      if (typeof pdata.text === 'string') {
+      if (typeof pdata.text === 'string' && !(preserveActive && activeV === prevVersionId)) {
         existing.version_texts[activeV] = pdata.text.trim();
+      }
+      if (preserveActive && typeof prevActiveText === 'string') {
+        existing.version_texts[prevVersionId] = prevActiveText;
       }
       if (Array.isArray(pdata.seeds)) {
         existing.seeds = pdata.seeds.map(s => ({ ...s }));
@@ -1515,19 +1757,26 @@
       STUDIO_DATA.pieces[slug] = existing;
     }
 
-    async function bootstrapFromServer() {
-      const data = await apiGet('/api/bootstrap');
+    function applyBootstrapPayload(data, isLiveRefresh = false) {
       if (!data || !data.piece_data) return;
       const serverSlugs = new Set(Object.keys(data.piece_data));
+      if (!serverSlugs.size) return;
       Object.keys(STUDIO_DATA.pieces).forEach(s => { if (!serverSlugs.has(s)) delete STUDIO_DATA.pieces[s]; });
-      Object.entries(data.piece_data).forEach(([slug, pdata]) => applyServerPieceData(slug, pdata));
+      Object.entries(data.piece_data).forEach(([slug, pdata]) =>
+        applyServerPieceData(slug, pdata, { preserveActive: isLiveRefresh, keepVersion: isLiveRefresh })
+      );
       if (!STUDIO_DATA.pieces[currentSlug]) {
         const first = Object.keys(STUDIO_DATA.pieces)[0];
         if (first) currentSlug = first;
       }
       const ed = document.getElementById('deskEditor');
-      if (ed) ed.dataset.key = '';
+      if (ed && (!isLiveRefresh || !draftDirty)) ed.dataset.key = '';
       renderAll();
+    }
+
+    async function bootstrapFromServer(isLiveRefresh = false) {
+      const data = await apiGet('/api/bootstrap');
+      applyBootstrapPayload(data, isLiveRefresh);
     }
 
     async function flushDraftSave() {
@@ -2276,8 +2525,12 @@
     window.addEventListener('beforeunload', () => {
       const p = getPiece();
       const ed = document.getElementById('deskEditor');
-      if (draftDirty && p && ed && !diffMode && navigator.sendBeacon) {
-        navigator.sendBeacon('/api/save', new Blob([JSON.stringify({ slug: currentSlug, version: p.version_id, text: ed.value, snapshot: false })], { type: 'application/json' }));
+      if (draftDirty && p && ed && !diffMode) {
+        if (studioMode === 'cloud') {
+          flushDraftSave();
+        } else if (navigator.sendBeacon) {
+          navigator.sendBeacon('/api/save', new Blob([JSON.stringify({ slug: currentSlug, version: p.version_id, text: ed.value, snapshot: false })], { type: 'application/json' }));
+        }
       }
     });
 
@@ -2487,17 +2740,366 @@
       exportBarOpen = false;
       renderFooter(getPiece());
     });
-    document.getElementById('btnExportRTF').addEventListener('click', async () => {
+    async function downloadPieceExport(fmt) {
       await flushDraftSave();
       const p = getPiece();
-      window.location.href = `/api/export?slug=${encodeURIComponent(currentSlug)}&version=${encodeURIComponent(p.version_id)}&format=rtf`;
-    });
-    document.getElementById('btnExportMD').addEventListener('click', async () => {
-      await flushDraftSave();
-      const p = getPiece();
-      window.location.href = `/api/export?slug=${encodeURIComponent(currentSlug)}&version=${encodeURIComponent(p.version_id)}&format=md`;
-    });
+      if (!p) return;
+      if (studioMode !== 'cloud') {
+        window.location.href = `/api/export?slug=${encodeURIComponent(currentSlug)}&version=${encodeURIComponent(p.version_id)}&format=${encodeURIComponent(fmt)}`;
+        return;
+      }
+      const ed = document.getElementById('deskEditor');
+      const liveText = (ed && !diffMode) ? ed.value : (p.version_texts[p.version_id] || '');
+      const res = await fetch('/api/export', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          slug: currentSlug,
+          title: p.title,
+          version_label: p.version_id,
+          text: liveText,
+          format: fmt,
+        }),
+      });
+      if (!res.ok) return;
+      const blob = await res.blob();
+      const ext = fmt === 'rtf' ? `${currentSlug}-${p.version_id}-manuscript.rtf` : `${currentSlug}-${p.version_id}.md`;
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = ext;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    document.getElementById('btnExportRTF').addEventListener('click', () => downloadPieceExport('rtf'));
+    document.getElementById('btnExportMD').addEventListener('click', () => downloadPieceExport('md'));
     document.getElementById('btnExportPrint').addEventListener('click', () => window.print());
+
+    // =========================================================================
+    // 8. CLOUD SYNC & AUTH CONTROLLER (Browser Cloud Mode + MacBook Local Sync)
+    // =========================================================================
+    function showCloudMessage(msg, isError = false) {
+      const el = document.getElementById('cloudMsg');
+      if (!el) return;
+      if (!msg) {
+        el.textContent = '';
+        el.className = 'cloud-msg';
+        return;
+      }
+      el.textContent = msg;
+      el.className = isError ? 'cloud-msg open err' : 'cloud-msg open';
+    }
+
+    function openCloudModal(notice = '') {
+      const modal = document.getElementById('cloudModal');
+      if (!modal) return;
+      if (notice) showCloudMessage(notice, false);
+      renderCloudUI();
+      modal.classList.add('open');
+    }
+
+    function closeCloudModal() {
+      const modal = document.getElementById('cloudModal');
+      if (modal) modal.classList.remove('open');
+    }
+
+    let cloudSetupEditing = false;
+
+    function renderCloudUI() {
+      const btn = document.getElementById('btnCloudSync');
+      const dot = document.getElementById('syncDot');
+      const lbl = document.getElementById('syncLabel');
+      const backupLbl = document.getElementById('backupStatusLabel');
+      const st = lastCloudStatus || {};
+      const shouldShow = studioMode === 'cloud' || studioMode === 'local';
+      if (btn) btn.style.display = shouldShow ? 'inline-flex' : 'none';
+
+      if (dot && lbl) {
+        dot.className = 'sync-dot';
+        if (st.signed_in) {
+          if (st.state === 'syncing') {
+            dot.classList.add('syncing');
+            lbl.textContent = 'syncing…';
+          } else if (st.state === 'offline') {
+            dot.classList.add('offline');
+            lbl.textContent = studioMode === 'local' ? 'offline · saved locally' : 'offline';
+          } else if (st.state === 'error') {
+            dot.classList.add('error');
+            lbl.textContent = 'sync issue';
+          } else {
+            dot.classList.add('synced');
+            lbl.textContent = 'synced';
+          }
+        } else {
+          lbl.textContent = studioMode === 'cloud' ? 'sign in' : 'cloud sync';
+        }
+      }
+
+      if (backupLbl) {
+        if (studioMode === 'cloud') {
+          backupLbl.textContent = st.signed_in ? '✓ synced to cloud studio' : 'sign in to sync across devices';
+        } else if (st.signed_in) {
+          backupLbl.textContent = st.state === 'offline' ? '✓ saved locally (will sync online)' : '✓ backed up locally & synced';
+        } else {
+          backupLbl.textContent = '✓ auto-backed up locally';
+        }
+      }
+
+      const setupView = document.getElementById('cloudSetupView');
+      const signedOutView = document.getElementById('cloudSignedOutView');
+      const signedInView = document.getElementById('cloudSignedInView');
+      const titleEl = document.getElementById('cloudModalTitle');
+      const subEl = document.getElementById('cloudModalSub');
+      const acctEl = document.getElementById('cloudAccountEmail');
+      const detailEl = document.getElementById('cloudSyncDetail');
+      const syncNowBtn = document.getElementById('btnCloudSyncNow');
+      const googleBtn = document.getElementById('btnCloudGoogle');
+      const projRow = document.getElementById('cloudLocalProjectRow');
+      const projLbl = document.getElementById('cloudProjectLabel');
+      const cancelSetupBtn = document.getElementById('btnCancelCloudSetup');
+
+      const showSetup = studioMode === 'local' && (!st.configured || cloudSetupEditing);
+
+      if (titleEl) {
+        if (showSetup) titleEl.textContent = 'connect your firebase';
+        else titleEl.textContent = studioMode === 'cloud' ? 'cloud studio' : 'macbook cloud sync';
+      }
+      if (subEl) {
+        if (showSetup) {
+          subEl.textContent = 'Bring your own Firebase project so you own your data and budget. Paste your Firebase Web App JSON config below (saved locally in ~/Documents/StoryStudio/.cloud_config.json). See CLOUD_SYNC.md for setup.';
+        } else {
+          subEl.textContent = studioMode === 'cloud'
+            ? 'Sign in to open your synced pieces from Chrome and keep them updated with your MacBook.'
+            : 'Your MacBook always saves offline to ~/Documents/StoryStudio first. Link your account to sync automatically when online.';
+        }
+      }
+      if (googleBtn) {
+        googleBtn.textContent = studioMode === 'cloud' ? 'continue with google' : 'connect with google (in browser)';
+      }
+
+      if (showSetup) {
+        if (setupView) setupView.style.display = 'flex';
+        if (signedOutView) signedOutView.style.display = 'none';
+        if (signedInView) signedInView.style.display = 'none';
+        if (cancelSetupBtn) cancelSetupBtn.style.display = st.configured ? 'inline' : 'none';
+      } else if (st.signed_in) {
+        if (setupView) setupView.style.display = 'none';
+        if (signedOutView) signedOutView.style.display = 'none';
+        if (signedInView) signedInView.style.display = 'flex';
+        if (acctEl) acctEl.textContent = st.email || 'Signed in';
+        if (detailEl) {
+          const parts = [];
+          if (st.state === 'offline') parts.push('Offline — edits are safely saved locally and will sync when you reconnect.');
+          else if (st.state === 'syncing') parts.push('Synchronizing pieces, versions, notes, and drawer…');
+          else if (st.last_synced_at) parts.push(`Last synced: ${new Date(st.last_synced_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`);
+          else parts.push('Connected to your cloud studio.');
+          if (Array.isArray(st.conflicts) && st.conflicts.length) {
+            parts.push(`Conflict snapshot preserved: ${st.conflicts.join('; ')}`);
+          }
+          if (st.last_error && st.state === 'error') {
+            parts.push(`Error: ${st.last_error}`);
+          }
+          detailEl.textContent = parts.join(' ');
+        }
+        if (syncNowBtn) syncNowBtn.style.display = studioMode === 'local' ? 'inline-block' : 'none';
+      } else {
+        if (setupView) setupView.style.display = 'none';
+        if (signedOutView) signedOutView.style.display = 'flex';
+        if (signedInView) signedInView.style.display = 'none';
+        if (projRow && projLbl) {
+          if (studioMode === 'local' && st.project_id) {
+            projRow.style.display = 'flex';
+            projLbl.textContent = `project: ${st.project_id}`;
+          } else {
+            projRow.style.display = 'none';
+          }
+        }
+      }
+    }
+
+    function updateCloudStatus(patch) {
+      lastCloudStatus = { ...lastCloudStatus, ...(patch || {}) };
+      renderCloudUI();
+    }
+
+    async function pollLocalSyncStatus(triggerRefresh = true) {
+      if (studioMode !== 'local') return;
+      try {
+        const res = await fetch('/api/sync/status', { cache: 'no-store' });
+        if (!res.ok) return;
+        const st = await res.json();
+        const prevRev = lastLocalSyncRev;
+        if (typeof st.sync_rev === 'number') lastLocalSyncRev = st.sync_rev;
+        if (st.cloud_url) studioCloudUrl = st.cloud_url;
+        updateCloudStatus(st);
+        if (triggerRefresh && typeof st.sync_rev === 'number' && st.sync_rev > prevRev) {
+          await bootstrapFromServer(true);
+        }
+      } catch (_) {}
+    }
+
+    document.getElementById('btnCloudSync').addEventListener('click', () => {
+      cloudSetupEditing = false;
+      showCloudMessage('');
+      openCloudModal();
+    });
+    document.getElementById('btnCloseCloudModal').addEventListener('click', closeCloudModal);
+    document.getElementById('cloudModal').addEventListener('click', e => {
+      if (e.target.id === 'cloudModal') closeCloudModal();
+    });
+    document.getElementById('btnEditCloudConfig')?.addEventListener('click', () => {
+      cloudSetupEditing = true;
+      showCloudMessage('');
+      const urlInp = document.getElementById('cloudUrlInput');
+      if (urlInp && studioCloudUrl) urlInp.value = studioCloudUrl;
+      renderCloudUI();
+    });
+    document.getElementById('btnCancelCloudSetup')?.addEventListener('click', () => {
+      cloudSetupEditing = false;
+      showCloudMessage('');
+      renderCloudUI();
+    });
+    document.getElementById('cloudSetupView')?.addEventListener('submit', async e => {
+      e.preventDefault();
+      showCloudMessage('');
+      const rawJson = (document.getElementById('cloudConfigJsonInput')?.value || '').trim();
+      const cloudUrl = (document.getElementById('cloudUrlInput')?.value || '').trim();
+      if (!rawJson) {
+        showCloudMessage('Paste your Firebase Web App JSON config first.', true);
+        return;
+      }
+      const res = await fetch('/api/sync/configure', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ firebase_config: rawJson, cloud_url: cloudUrl }),
+      }).then(r => r.json()).catch(() => null);
+      if (res && res.configured) {
+        cloudSetupEditing = false;
+        if (res.cloud_url) studioCloudUrl = res.cloud_url;
+        updateCloudStatus(res);
+        showCloudMessage(`Connected to Firebase project ${res.project_id}. Sign in below to start syncing.`);
+      } else {
+        showCloudMessage((res && res.message) || 'Could not save Firebase config. Check that your JSON includes apiKey and projectId.', true);
+      }
+    });
+
+    document.getElementById('btnCloudGoogle').addEventListener('click', async () => {
+      showCloudMessage('');
+      const fallbackLink = document.getElementById('cloudBrowserFallbackLink');
+      if (fallbackLink) fallbackLink.style.display = 'none';
+
+      if (studioMode === 'cloud' && cloudClient) {
+        const res = await cloudClient.signInWithGoogle();
+        if (res && res.ok) {
+          closeCloudModal();
+        } else if (res && !res.redirected) {
+          showCloudMessage(res.message || 'Could not complete Google Sign-In.', true);
+          if (res.needsBrowserLink && fallbackLink && res.standaloneUrl) {
+            fallbackLink.href = res.standaloneUrl;
+            fallbackLink.style.display = 'block';
+          }
+        }
+        return;
+      }
+
+      // Local Mode (MacBook app): open Chrome/Safari to hosted studio for Google Sign-In handoff
+      const res = await fetch('/api/sync/begin-google-handoff', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ local_origin: window.location.origin, open_browser: true }),
+      }).then(r => r.json()).catch(() => null);
+
+      if (res && res.handoff_url) {
+        showCloudMessage('Opened your browser to sign in with Google. Once you sign in there, this MacBook app links automatically.');
+        if (fallbackLink) {
+          fallbackLink.href = res.handoff_url;
+          fallbackLink.textContent = 'open sign-in page in browser ↗';
+          fallbackLink.style.display = 'block';
+        }
+      } else {
+        showCloudMessage((res && res.message) || 'Could not start browser sign-in. Try Email & Password below.', true);
+      }
+    });
+
+    async function submitEmailAuth(createAccount) {
+      showCloudMessage('');
+      const email = (document.getElementById('cloudEmailInput')?.value || '').trim();
+      const password = document.getElementById('cloudPasswordInput')?.value || '';
+      if (!email || !password) {
+        showCloudMessage('Enter both your email address and password.', true);
+        return;
+      }
+
+      if (studioMode === 'cloud' && cloudClient) {
+        const res = await cloudClient.signInWithEmail(email, password, createAccount);
+        if (res && res.ok) {
+          document.getElementById('cloudPasswordInput').value = '';
+          closeCloudModal();
+        } else {
+          showCloudMessage((res && res.message) || 'Authentication failed.', true);
+        }
+        return;
+      }
+
+      // Local Mode (MacBook app)
+      const res = await fetch('/api/sync/signin', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password, create_account: createAccount }),
+      }).then(r => r.json()).catch(() => null);
+
+      if (res && res.signed_in) {
+        document.getElementById('cloudPasswordInput').value = '';
+        updateCloudStatus(res);
+        await bootstrapFromServer(true);
+        closeCloudModal();
+      } else {
+        showCloudMessage((res && res.message) || 'Could not sign in. Check your email, password, or internet connection.', true);
+      }
+    }
+
+    document.getElementById('cloudEmailForm').addEventListener('submit', e => {
+      e.preventDefault();
+      submitEmailAuth(false);
+    });
+    document.getElementById('btnCloudEmailCreate').addEventListener('click', () => submitEmailAuth(true));
+
+    document.getElementById('btnCloudSyncNow').addEventListener('click', async () => {
+      if (studioMode !== 'local') return;
+      await flushDraftSave();
+      updateCloudStatus({ state: 'syncing' });
+      const res = await fetch('/api/sync/now', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })
+        .then(r => r.json()).catch(() => null);
+      if (res) {
+        updateCloudStatus(res);
+        if (typeof res.sync_rev === 'number' && res.sync_rev > lastLocalSyncRev) {
+          lastLocalSyncRev = res.sync_rev;
+          await bootstrapFromServer(true);
+        }
+      }
+    });
+
+    document.getElementById('btnCloudSignOut').addEventListener('click', async () => {
+      if (studioMode === 'cloud' && cloudClient) {
+        await cloudClient.signOut();
+        showCloudMessage('Signed out.');
+        renderCloudUI();
+        return;
+      }
+      const res = await fetch('/api/sync/signout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })
+        .then(r => r.json()).catch(() => null);
+      if (res) updateCloudStatus(res);
+      showCloudMessage('Cloud sync disconnected. Your local ~/Documents/StoryStudio files remain untouched.');
+    });
+
+    window.addEventListener('focus', () => {
+      if (studioMode === 'local' && lastCloudStatus.signed_in) {
+        pollLocalSyncStatus(true);
+      }
+    });
 
     // Ambient corner
     document.getElementById('btnCycleMetal').addEventListener('click', () => {
@@ -2514,7 +3116,8 @@
       if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key.toLowerCase() === 'x') {
         if (!diffMode) { e.preventDefault(); cutSelectionToDrawer(); }
       } else if (e.key === 'Escape') {
-        if (document.getElementById('pieceMenu')?.classList.contains('open')) closePieceMenu();
+        if (document.getElementById('cloudModal')?.classList.contains('open')) closeCloudModal();
+        else if (document.getElementById('pieceMenu')?.classList.contains('open')) closePieceMenu();
         else if (document.getElementById('newPieceForm')?.classList.contains('open')) document.getElementById('newPieceForm').classList.remove('open');
         else if (document.getElementById('skyInner')?.classList.contains('renaming')) document.getElementById('skyInner').classList.remove('renaming');
         else if (exportBarOpen) { exportBarOpen = false; renderFooter(getPiece()); }
@@ -2527,17 +3130,71 @@
     window.addEventListener('resize', () => syncEditorHeight());
 
     // Boot
-    try {
-      const savedMetal = localStorage.getItem('studio_metal');
-      if (savedMetal && METALS[savedMetal]) applyMetal(savedMetal);
-      else applyMetal('silver');
-      const savedSurface = localStorage.getItem('studio_surface');
-      if (savedSurface) applySurface(savedSurface);
-    } catch (_) {
-      applyMetal('silver');
+    async function bootStudio() {
+      try {
+        const savedMetal = localStorage.getItem('studio_metal');
+        if (savedMetal && METALS[savedMetal]) applyMetal(savedMetal);
+        else applyMetal('silver');
+        const savedSurface = localStorage.getItem('studio_surface');
+        if (savedSurface) applySurface(savedSurface);
+      } catch (_) {
+        applyMetal('silver');
+      }
+      renderAll();
+
+      let cfg = null;
+      try {
+        const cfgRes = await fetch('/api/config', { cache: 'no-store' });
+        if (cfgRes.ok) cfg = await cfgRes.json();
+      } catch (_) {}
+
+      if (cfg && cfg.mode === 'cloud' && cfg.firebase_config) {
+        studioMode = 'cloud';
+        studioCloudUrl = window.location.origin;
+        updateCloudStatus({ configured: true, signed_in: false, state: 'signed_out' });
+        try {
+          const mod = await import('/cloud_client.js');
+          cloudClient = mod.createCloudStudioClient(cfg.firebase_config, {
+            onStatusChange: patch => {
+              updateCloudStatus({ configured: true, ...patch });
+              if (patch && patch.desktop_handoff && !patch.signed_in) {
+                openCloudModal('Sign in below to link your MacBook app with your cloud studio.');
+              }
+            },
+            onRemotePiecesUpdate: bootData => {
+              applyBootstrapPayload(bootData, true);
+            },
+            onRequireSignIn: () => {
+              openCloudModal('Sign in to save your draft to your cloud studio.');
+            },
+            onDesktopHandoffResult: result => {
+              if (result && result.ok) {
+                openCloudModal(`MacBook linked as ${result.email || 'your account'}! You can return to the MacBook app or keep writing here.`);
+              } else {
+                openCloudModal((result && result.message) || 'Could not link MacBook app.', true);
+                showCloudMessage((result && result.message) || 'Could not link MacBook app.', true);
+              }
+            },
+          });
+          await cloudClient.authReady;
+          if (!cloudClient.getUser() && cloudClient.hasDesktopHandoff()) {
+            openCloudModal('Sign in below to link your MacBook app with your cloud studio.');
+          }
+        } catch (err) {
+          showCloudMessage('Could not load cloud sync SDK. Check your connection and reload.', true);
+        }
+      } else {
+        studioMode = 'local';
+        if (cfg && cfg.cloud_url) studioCloudUrl = cfg.cloud_url;
+        await bootstrapFromServer(false);
+        await pollLocalSyncStatus(false);
+        setInterval(() => {
+          if (lastCloudStatus.signed_in) pollLocalSyncStatus(true);
+        }, 12000);
+      }
     }
-    renderAll();
-    bootstrapFromServer();
+
+    bootStudio();
   </script>
 </body>
 </html>
