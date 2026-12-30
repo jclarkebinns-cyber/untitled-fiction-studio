@@ -820,43 +820,6 @@
       vertical-align: middle;
     }
 
-    .key-popover {
-      position: fixed;
-      right: var(--pad);
-      bottom: 52px;
-      width: 340px;
-      max-width: calc(100vw - 32px);
-      background: var(--ground);
-      border: 1px solid var(--rule);
-      border-top: 1px solid rgb(var(--metal));
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.32);
-      padding: 18px 20px;
-      display: none;
-      z-index: 30;
-    }
-    html[data-surface="daylight"] .key-popover {
-      box-shadow: 0 12px 32px rgba(20, 20, 19, 0.14);
-    }
-    .key-popover.open {
-      display: block;
-    }
-    .key-popover select,
-    .key-popover input {
-      width: 100%;
-      background: var(--ground);
-      color: var(--ink);
-      border: 0;
-      border-bottom: 1px solid var(--rule);
-      font: 300 13px/1.5 'Inter', sans-serif;
-      padding: 4px 0 8px;
-      outline: none;
-      margin-top: 4px;
-    }
-    .key-popover select:focus,
-    .key-popover input:focus {
-      border-bottom-color: rgb(var(--metal));
-    }
-
     #mir {
       position: absolute;
       visibility: hidden;
@@ -1075,64 +1038,6 @@
     .tp-skel-dim:hover {
       color: var(--ink-3);
     }
-    .tp-tint {
-      border-radius: 2px;
-      padding: 1px 0;
-      box-decoration-break: clone;
-      -webkit-box-decoration-break: clone;
-      transition: background-color 0.25s ease, color 0.25s ease;
-    }
-    .tp-role-you { background: var(--tp-silver); color: var(--ink); }
-    .tp-role-I { background: var(--tp-rose); color: var(--ink); }
-    .tp-role-third { background: var(--tp-platinum); color: var(--ink); }
-    .tp-role-quoted { background: var(--tp-copper); color: var(--ink); }
-    .tp-role-unaddressed { background: transparent; color: var(--ink-2); }
-    .tp-role-look_back { background: var(--tp-platinum); color: var(--ink); }
-    .tp-role-shift { background: var(--tp-copper); color: var(--ink); }
-    .tp-role-jump_ahead { background: var(--tp-rose); color: var(--ink); }
-    .tp-role-breaks_off,
-    .tp-role-unanswered_question {
-      background: var(--tp-champagne);
-      border-bottom: 1px solid rgba(var(--metal), 0.55);
-      color: var(--ink);
-    }
-    .tp-clash-0 { background: var(--tp-copper); border-bottom: 1px solid rgba(212, 164, 114, 0.55); color: var(--ink); cursor: help; }
-    .tp-clash-1 { background: var(--tp-platinum); border-bottom: 1px solid rgba(164, 192, 216, 0.55); color: var(--ink); cursor: help; }
-    .tp-clash-2 { background: var(--tp-rose); border-bottom: 1px solid rgba(218, 160, 148, 0.55); color: var(--ink); cursor: help; }
-    .tp-clash-linked {
-      box-shadow: 0 0 0 1px rgba(var(--metal), 0.6);
-    }
-    .tp-two-way {
-      border-bottom: 1px dotted rgba(var(--metal), 0.8);
-      cursor: help;
-    }
-    .tp-two-way:hover,
-    .tp-two-way:focus {
-      outline: none;
-      border-bottom-color: rgb(var(--metal));
-    }
-    .tp-tooltip {
-      position: fixed;
-      z-index: 60;
-      max-width: 280px;
-      padding: 8px 11px;
-      background: var(--tp-tooltip-bg);
-      color: #f6f3eb;
-      border-top: 1px solid rgba(var(--metal), 0.65);
-      font-family: 'Inter', system-ui, -apple-system, sans-serif;
-      font-size: 12px;
-      line-height: 1.5;
-      font-weight: 300;
-      letter-spacing: -0.005em;
-      pointer-events: none;
-      opacity: 0;
-      transform: translateY(3px);
-      transition: opacity 0.18s ease, transform 0.18s ease;
-    }
-    .tp-tooltip.visible {
-      opacity: 1;
-      transform: translateY(0);
-    }
 
     /* Unified light-table editor: live typing directly over tracing-paper tints */
     .lt-stage {
@@ -1246,7 +1151,7 @@
     }
 
     @media print {
-      .top, .ambient-corner, .key-popover, .manuscript-footer, .export-inline-bar, .spine, .side.yours, #deskRevisionQueue, #tracingPaperWrap, #tpTooltip, .lt-backdrop {
+      .top, .ambient-corner, .manuscript-footer, .export-inline-bar, .spine, .side.yours, #deskRevisionQueue, #tracingPaperWrap, .lt-backdrop {
         display: none !important;
       }
       html, body {
@@ -1322,9 +1227,9 @@
     </div>
     <div class="top-right">
       <button class="nav-link lit" id="navDesk" aria-current="page" title="Your drafting page">desk</button>
-      <button class="nav-link lit" id="navTable" title="Open tracing-paper reading sheets">table</button>
+      <button class="nav-link lit" id="navTable" title="Toggle offline Skeleton view">table</button>
       <span id="navCompanionSep" style="color:var(--ink-4);user-select:none;" aria-hidden="true">·</span>
-      <button class="nav-link lit" id="navNotes" title="Open your notes and what changed">notes</button>
+      <button class="nav-link lit" id="navNotes" title="Open your notes and version history">notes</button>
       <button class="nav-link lit" id="navDrawer" title="Open Cut & Seed Drawer">drawer</button>
     </div>
   </nav>
@@ -1369,7 +1274,7 @@
           </div>
           <div class="desk-actions-group">
             <button class="companion-toggle lit" id="btnCompanionDrawer" title="Open Cut & Seed Drawer">drawer</button>
-            <button class="companion-toggle lit" id="btnCompanionNotes" title="Your own notes for this version, and what changed since the last one">notes</button>
+            <button class="companion-toggle lit" id="btnCompanionNotes" title="Your own notes for this version and version history">notes</button>
             <button class="lit" id="btnInviteTable" style="color:var(--ink)">put on the table →</button>
           </div>
         </div>
@@ -1393,7 +1298,7 @@
     <!-- VERTICAL SPINE -->
     <div class="spine" id="spine"></div>
 
-    <!-- RIGHT: QUIET DESK COMPANIONS (Drawer / Notes & What Changed) -->
+    <!-- RIGHT: QUIET DESK COMPANIONS (Drawer / Notes & History) -->
     <div class="side yours" id="tableMarginSide">
       <div class="yours-wrap">
         <div id="deskCompanionWrap" style="display:none;"></div>
@@ -1403,46 +1308,9 @@
 
   <!-- WHISPER-QUIET AMBIENT CORNER -->
   <div class="ambient-corner micro">
-    <button class="lit" id="btnToggleKeyPopover" title="AI key for reading sheets"><span id="llmModeLabel">ai key (add)</span></button>
     <button class="lit" id="btnCycleMetal" title="Accent colour (click to cycle)"><span class="metal-dot" aria-hidden="true"></span><span id="metalLabel">silver</span></button>
     <button class="lit" id="btnToggleSurface" title="Switch to cream daylight theme" aria-label="Switch to cream daylight theme">☾ dark</button>
   </div>
-
-  <form class="key-popover" id="keyPopoverForm">
-    <div class="micro" style="color:var(--ink-2);margin-bottom:10px;display:flex;justify-content:space-between;align-items:baseline;">
-      <span>ai key for reading sheets</span>
-      <button type="button" class="micro lit" id="btnCloseKeyPopover" aria-label="Close AI key settings" style="color:var(--ink-3)">×</button>
-    </div>
-    <p style="font-size:12px;line-height:1.55;color:var(--ink-3);margin-bottom:14px;">
-      Drafting and Skeleton work offline with no key. Add your own key here to run Voices, Time, Open ends, Slips, and change write-ups — nothing runs until you ask.
-    </p>
-    <label class="micro" style="color:var(--ink-3);display:block;margin-bottom:12px;">
-      service
-      <select id="llmProviderSelect">
-        <option value="gemini">Google Gemini</option>
-        <option value="anthropic">Anthropic Claude</option>
-        <option value="openai">OpenAI</option>
-        <option value="local">Local model (Ollama)</option>
-      </select>
-    </label>
-    <label class="micro" id="llmKeyRow" style="color:var(--ink-3);display:block;margin-bottom:12px;">
-      your key (kept locally on this computer)
-      <input type="password" id="llmApiKeyInput" placeholder="paste your key here…" autocomplete="off" />
-    </label>
-    <div style="margin-bottom:14px;">
-      <div class="micro" style="color:var(--ink-3);display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px;">
-        <label for="llmCustomModelInput">model</label>
-        <button type="button" class="micro lit" id="btnFetchLiveModels" style="color:var(--ink-3);font-size:10px;">list models ↺</button>
-      </div>
-      <input type="text" id="llmCustomModelInput" list="llmLiveModelsList" placeholder="model name or click list models ↺" autocomplete="off" style="width:100%;background:transparent;border:none;border-bottom:1px solid var(--rule);color:var(--ink);font:300 12px/1.6 'Inter', sans-serif;padding:4px 0;outline:none;" />
-      <datalist id="llmLiveModelsList"></datalist>
-      <div id="llmDiscoveredModels" style="display:none;margin-top:8px;max-height:96px;overflow-y:auto;line-height:1.7;"></div>
-    </div>
-    <div class="micro" style="display:flex;flex-direction:column;gap:8px;">
-      <button type="submit" class="lit" style="color:var(--ink);text-align:left;white-space:nowrap;">save &amp; check key →</button>
-      <span id="llmKeySavedStatus" style="color:rgb(var(--metal));font-size:11px;text-transform:none;letter-spacing:0.01em;line-height:1.45;min-height:14px;"></span>
-    </div>
-  </form>
 
   <div id="mir" aria-hidden="true"></div>
 
@@ -1857,8 +1725,6 @@
         version_id: 'v1',
         versions: ['v1'],
         version_texts: { v1: '' },
-        version_changes: {},
-        version_lenses: {},
         version_notes: {},
         seeds: [],
         paragraphs: []
@@ -1883,34 +1749,21 @@
     let lastDeletedPiece = null;
     let draftDirty = false;
     let autoSaveTimer = null;
-    let llmConfigured = false;
     let notesDirtyKey = null; // "slug:version" of a note typed but not yet saved
     let notesSaveTimer = null;
     const TRACING_LENSES = [
-      { id: 'skeleton', label: 'Skeleton', poweredBy: 'code' },
-      { id: 'voices', label: 'Voices', poweredBy: 'llm' },
-      { id: 'time', label: 'Time', poweredBy: 'llm' },
-      { id: 'open_ends', label: 'Open ends', poweredBy: 'llm' },
-      { id: 'slips', label: 'Slips', poweredBy: 'llm' }
+      { id: 'skeleton', label: 'Skeleton' }
     ];
-    let activeTracingLens = null;     // all five tracing-paper lenses stay off until clicked
-    let tracingLensLoading = null;    // single-lens refresh in flight
-    let tracingLensError = null;      // quiet message if key/network unavailable
-    let skeletonLensCache = {};       // keyed by slug:version:length:head
-    let tableLensesOpen = false;      // unified centred tracing-paper strip open over live draft
+    let activeTracingLens = null;     // stays off until clicked
+    let tableLensesOpen = false;      // quiet strip above the draft
     let tableFrozenVersion = null;    // version frozen on "put on the table" (arms auto-branch on first edit)
     let tableFrozenText = '';         // exact text frozen onto tableFrozenVersion
     let tableBranchedFrom = null;     // e.g. 'v1' once auto-branched into 'v2'
-    let bundleLoading = false;        // true while 1-shot bundled lens read runs
-    let bundleError = null;           // quiet message if bundled read failed
     let autoBranchInFlight = false;   // prevents double snapshot while first-edit branch persists
-    let lastEditorText = '';          // previous editor value for live offset-sliding while typing
-    let changeNoteFeedback = null;    // quiet inline status for Notes "what changed" (small edit / missing key / error)
-    let bundleNeedsKey = false;       // true when missing AI key blocked LLM sheets
+    let lastEditorText = '';          // previous editor value
     const CUT_SHORTCUT = /Mac|iPhone|iPad/i.test(navigator.platform || '') ? '⌘⇧X' : 'Ctrl+Shift+X';
 
     function closeTransientPopovers() {
-      document.getElementById('keyPopoverForm')?.classList.remove('open');
       document.getElementById('deletePieceConfirm')?.classList.remove('open');
       document.getElementById('renamePieceForm')?.classList.remove('open');
       document.getElementById('newPieceForm')?.classList.remove('open');
@@ -1922,29 +1775,11 @@
       tableFrozenText = '';
       tableBranchedFrom = null;
       activeTracingLens = null;
-      tracingLensLoading = null;
-      tracingLensError = null;
-      bundleLoading = false;
-      bundleError = null;
-      bundleNeedsKey = false;
-      changeNoteFeedback = null;
-      hideTracingTooltip();
       clearLightTableBackdrop();
     }
 
     function getPiece() { return STUDIO_DATA.pieces[currentSlug]; }
     function paragraphsToRawText(paras) { return (paras || []).map(p => p.sents.map(s => s.text).join(' ')).join('\n\n'); }
-
-    function promptBYOKIfNeeded(errObj) {
-      const pop = document.getElementById('keyPopoverForm');
-      const statusEl = document.getElementById('llmKeySavedStatus');
-      const keyInp = document.getElementById('llmApiKeyInput');
-      if (pop) pop.classList.add('open');
-      if (statusEl && errObj && errObj.message) {
-        statusEl.textContent = errObj.message;
-      }
-      if (keyInp) keyInp.focus();
-    }
 
     async function apiPost(path, payload) {
       try {
@@ -1959,8 +1794,7 @@
             __error: true,
             status: res.status,
             error: (data && data.error) || 'REQUEST_FAILED',
-            message: (data && (data.message || data.error)) || `Request failed (${res.status})`,
-            llm: data && data.llm
+            message: (data && (data.message || data.error)) || `Request failed (${res.status})`
           };
         }
         return data;
@@ -1969,7 +1803,7 @@
           __error: true,
           status: 0,
           error: 'NETWORK_ERROR',
-          message: 'Lost connection while waiting for a reply (the AI model may have taken too long). Click try again, or switch to a faster model in the bottom-right ai key menu.'
+          message: 'Could not reach the local studio server. Check that Untitled Fiction Studio is still running.'
         };
       }
     }
@@ -2011,26 +1845,6 @@
         existing.seeds = pdata.seeds.map(s => ({ ...s }));
       }
 
-      if (pdata.version_changes && typeof pdata.version_changes === 'object') {
-        existing.version_changes = existing.version_changes || {};
-        Object.entries(pdata.version_changes).forEach(([k, val]) => {
-          if (val && typeof val === 'object') {
-            existing.version_changes[formatVersionPill(k)] = { ...val };
-          }
-        });
-      }
-      if (pdata.version_lenses && typeof pdata.version_lenses === 'object') {
-        existing.version_lenses = existing.version_lenses || {};
-        Object.entries(pdata.version_lenses).forEach(([k, val]) => {
-          const label = formatVersionPill(k);
-          const incoming = val && typeof val === 'object' ? val : {};
-          const cur = existing.version_lenses[label];
-          // Preserve in-memory cloned/shifted lenses when disk has no saved sheets for this version yet.
-          if (Object.keys(incoming).length > 0 || !cur || Object.keys(cur).length === 0) {
-            existing.version_lenses[label] = { ...incoming };
-          }
-        });
-      }
       if (pdata.version_notes && typeof pdata.version_notes === 'object') {
         // The writer's own notes, one per version. While a note is being typed the screen's copy is the newer one.
         existing.version_notes = existing.version_notes || {};
@@ -2087,58 +1901,6 @@
       }, 550);
     }
 
-    function renderDiscoveredModels(models) {
-      const dl = document.getElementById('llmLiveModelsList');
-      const box = document.getElementById('llmDiscoveredModels');
-      const customInp = document.getElementById('llmCustomModelInput');
-      if (!dl || !box) return;
-      if (!Array.isArray(models) || models.length === 0) {
-        dl.innerHTML = '';
-        box.style.display = 'none';
-        box.innerHTML = '';
-        return;
-      }
-      dl.innerHTML = models.map(m => `<option value="${escapeHtml(m)}"></option>`).join('');
-      box.style.display = 'block';
-      box.innerHTML = `<span class="micro" style="color:var(--ink-4);font-size:9.5px;display:block;margin-bottom:3px;">live models on key (click to select):</span>` +
-        models.map(m => `<button type="button" class="micro lit" data-pick-model="${escapeHtml(m)}" style="color:var(--ink-2);font-size:10.5px;margin-right:10px;text-transform:none;letter-spacing:0.02em;">${escapeHtml(m)}</button>`).join(' ');
-      box.querySelectorAll('[data-pick-model]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          if (customInp) customInp.value = btn.dataset.pickModel;
-          const statusEl = document.getElementById('llmKeySavedStatus');
-          if (statusEl) statusEl.textContent = `selected ${btn.dataset.pickModel}`;
-        });
-      });
-    }
-
-    function applyServerLLMStatus(llm) {
-      if (!llm) return;
-      llmConfigured = Boolean(llm.is_configured);
-      const lbl = document.getElementById('llmModeLabel');
-      const sel = document.getElementById('llmProviderSelect');
-      const customInp = document.getElementById('llmCustomModelInput');
-      const inp = document.getElementById('llmApiKeyInput');
-      const prov = llm.active_provider || llm.configured_provider || 'gemini';
-      const model = llm.active_model || llm.model || llm.configured_model || '';
-      if (lbl) {
-        lbl.textContent = llmConfigured
-          ? `ai · ${prov}${model ? ` · ${model}` : ''}`
-          : 'ai key (add)';
-      }
-      if (sel && Array.from(sel.options).some(o => o.value === prov)) {
-        sel.value = prov;
-      }
-      if (customInp && typeof model === 'string') {
-        customInp.value = model;
-      }
-      if (inp && llm.masked_api_key) {
-        inp.placeholder = `saved (${llm.masked_api_key}) — paste to replace`;
-      }
-      if (llm.validation && Array.isArray(llm.validation.models) && llm.validation.models.length) {
-        renderDiscoveredModels(llm.validation.models);
-      }
-    }
-
     async function bootstrapFromServer() {
       const data = await apiGet('/api/bootstrap');
       if (!data) return;
@@ -2156,9 +1918,6 @@
           const firstSlug = Object.keys(STUDIO_DATA.pieces)[0];
           if (firstSlug) currentSlug = firstSlug;
         }
-      }
-      if (data.llm) {
-        applyServerLLMStatus(data.llm);
       }
       const ed = document.getElementById('deskEditor');
       if (ed) ed.dataset.key = '';
@@ -2336,7 +2095,6 @@
     }
 
     async function toggleDeskCompanion(mode, triggerEl) {
-      document.getElementById('keyPopoverForm')?.classList.remove('open');
       if (deskMarginMode === mode) {
         deskMarginMode = null;
         renderAll();
@@ -2352,37 +2110,18 @@
       }
     }
 
-    // Newest write-up (or plain status) of what changed, at or before version v.
-    function latestChangeNote(p, v) {
-      const changes = p.version_changes || {};
-      for (let i = p.versions.indexOf(v); i >= 0; i--) {
-        const ver = p.versions[i];
-        const rec = changes[ver];
-        if (!rec || rec.kind !== 'changes') continue;
-        if (rec.status === 'written' && rec.what_changed) {
-          return { kind: 'written', from: rec.from_version, to: rec.to_version, text: rec.what_changed, stale: Boolean(rec.stale) };
-        }
-        if (ver === v && rec.status && rec.status !== 'written') {
-          let msg = rec.what_changed || '';
-          if (!msg) {
-            const fromV = rec.from_version || 'the previous version';
-            if (rec.status === 'small_change') {
-              const n = rec.counts && rec.counts.changed_words;
-              msg = n
-                ? `Only ${n} ${n === 1 ? 'word' : 'words'} changed since ${fromV} — see the marks in compare ${fromV}.`
-                : `Only a few words changed since ${fromV} — see the marks in compare ${fromV}.`;
-            } else if (rec.status === 'no_change') {
-              msg = `No wording changes since ${fromV}.`;
-            } else if (rec.status === 'first_version') {
-              msg = 'This is the first version — nothing earlier to compare with yet.';
-            }
-          }
-          if (msg) {
-            return { kind: 'status', status: rec.status, from: rec.from_version, to: rec.to_version, text: msg };
-          }
-        }
-      }
-      return null;
+    // Pure-code word count comparison between version v and the one before it.
+    function summarizeVersionDiff(p, v) {
+      const idx = p.versions.indexOf(v);
+      if (idx <= 0) return { prevV: null, status: 'first_version' };
+      const prevV = p.versions[idx - 1];
+      const prevTxt = (p.version_texts && p.version_texts[prevV] || '').trim();
+      const curTxt = (p.version_texts && p.version_texts[v] || '').trim();
+      if (prevTxt === curTxt) return { prevV, status: 'no_change', prevWords: countWords(prevTxt), curWords: countWords(curTxt), added: 0, cut: 0 };
+      const prevWords = countWords(prevTxt);
+      const curWords = countWords(curTxt);
+      const delta = curWords - prevWords;
+      return { prevV, status: 'changed', prevWords, curWords, delta };
     }
 
     function scheduleNotesSave(slug, v) {
@@ -2562,44 +2301,26 @@
 
       if (deskMarginMode === 'notes') {
         // The writer's own notes for this version (carried into the next one),
-        // and under them the latest optional write-up of what changed.
+        // and under them a quiet local comparison against the previous version.
         const v = p.version_id;
         const key = `${currentSlug}:${v}`;
         const typing = wrap.querySelector('#myNotesText');
         if (typing && typing.dataset.key === key && document.activeElement === typing) return; // never redraw under the cursor
         p.version_notes = p.version_notes || {};
         const mine = p.version_notes[v] || '';
-        const wu = latestChangeNote(p, v);
-        const vIdx = p.versions.indexOf(v);
-        const prevV = vIdx > 0 ? p.versions[vIdx - 1] : null;
-        const feedbackForV = (changeNoteFeedback && changeNoteFeedback.key === key) ? changeNoteFeedback : null;
-        let changeBlock = '';
-        if (wu && wu.kind === 'written') {
-          changeBlock = `<div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;">
-               <div class="lean-k">what changed · ${escapeHtml(wu.from)} → ${escapeHtml(wu.to)}</div>
-               <button type="button" class="micro lit" id="btnWriteWhatChanged" style="color:var(--ink-4);font-size:10px;">re-read ↺</button>
-             </div>
-             <p class="lean-v">${escapeHtml(wu.text)}</p>
-             ${wu.stale ? '<p class="lean-checks" style="margin-top:14px;">Written before your latest edits.</p>' : ''}`;
-        } else if (feedbackForV) {
-          changeBlock = `<div class="lean-k" style="margin-bottom:8px;">what changed${prevV ? ` · ${escapeHtml(prevV)} → ${escapeHtml(v)}` : ''}</div>
-             <p class="lean-empty">${escapeHtml(feedbackForV.message)}</p>
-             <div style="margin-top:12px;display:flex;gap:16px;align-items:baseline;">
-               ${feedbackForV.needsKey ? '<button type="button" class="micro lit" id="btnOpenKeyFromNotes" style="color:rgb(var(--metal))">add ai key →</button>' : ''}
-               ${prevV ? '<button type="button" class="micro lit" id="btnWriteWhatChanged" style="color:var(--ink-3)">try again ↺</button>' : ''}
-             </div>`;
-        } else if (wu && wu.kind === 'status') {
-          const fromLabel = wu.from || prevV;
-          const toLabel = wu.to || v;
-          const rangeTag = (fromLabel && fromLabel !== toLabel) ? ` · ${escapeHtml(fromLabel)} → ${escapeHtml(toLabel)}` : '';
-          changeBlock = `<div class="lean-k" style="margin-bottom:8px;">what changed${rangeTag}</div>
-             <p class="lean-empty">${escapeHtml(wu.text)}</p>
-             ${prevV ? '<div style="margin-top:12px;"><button type="button" class="micro lit" id="btnWriteWhatChanged" style="color:var(--ink-3)">check again ↺</button></div>' : ''}`;
+        const diffInfo = summarizeVersionDiff(p, v);
+        let historyBlock = '';
+        if (diffInfo.status === 'first_version') {
+          historyBlock = `<div class="lean-k" style="margin-bottom:8px;">version history</div>
+             <p class="lean-empty">${escapeHtml(v)} is the first version. Snapshot another version with + when you want to keep a checkpoint.</p>`;
+        } else if (diffInfo.status === 'no_change') {
+          historyBlock = `<div class="lean-k" style="margin-bottom:8px;">version history · ${escapeHtml(diffInfo.prevV)} → ${escapeHtml(v)}</div>
+             <p class="lean-empty">No wording changes since ${escapeHtml(diffInfo.prevV)} (${diffInfo.curWords} words).</p>`;
         } else {
-          changeBlock = `<p class="lean-empty">${prevV
-              ? `No write-up of what changed since ${escapeHtml(prevV)} yet.`
-              : 'When there is a second version, a short write-up of what changed will appear here.'}</p>
-             ${prevV ? '<div style="margin-top:12px;"><button type="button" class="micro lit" id="btnWriteWhatChanged" style="color:var(--ink-2)">write up what changed →</button></div>' : ''}`;
+          const sign = diffInfo.delta > 0 ? `+${diffInfo.delta}` : (diffInfo.delta < 0 ? `−${Math.abs(diffInfo.delta)}` : '±0');
+          historyBlock = `<div class="lean-k" style="margin-bottom:8px;">version history · ${escapeHtml(diffInfo.prevV)} → ${escapeHtml(v)}</div>
+             <p class="lean-empty">${diffInfo.prevWords} → ${diffInfo.curWords} words (${sign} net).</p>
+             <div style="margin-top:12px;"><button type="button" class="micro lit" id="btnCompareFromNotes" style="color:var(--ink-2)">compare ${escapeHtml(diffInfo.prevV)} →</button></div>`;
         }
         wrap.innerHTML = `
           <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:14px;gap:12px;">
@@ -2615,7 +2336,7 @@
           </label>
           <div class="micro" id="myNotesSaved" style="color:var(--ink-4);margin-top:8px;min-height:14px;"></div>
           <div style="margin-top:28px;padding-top:20px;border-top:1px solid var(--rule);">
-            ${changeBlock}
+            ${historyBlock}
           </div>
         `;
         wrap.querySelector('#btnCloseCompanion')?.addEventListener('click', () => {
@@ -2626,15 +2347,10 @@
           deskMarginMode = 'drawer';
           renderAll();
         });
-        wrap.querySelector('#btnOpenKeyFromNotes')?.addEventListener('click', () => {
-          promptBYOKIfNeeded();
-        });
-        wrap.querySelector('#btnWriteWhatChanged')?.addEventListener('click', async e => {
-          const btn = e.currentTarget;
-          btn.textContent = 'looking at what changed…';
-          btn.disabled = true;
-          await runChangeSummary(true, btn);
-          renderDeskCompanion();
+        wrap.querySelector('#btnCompareFromNotes')?.addEventListener('click', () => {
+          compareTargetVersion = diffInfo.prevV;
+          diffMode = true;
+          renderAll();
         });
         const notesEl = wrap.querySelector('#myNotesText');
         notesEl.addEventListener('input', () => {
@@ -2690,8 +2406,6 @@
           tableFrozenVersion = null;
           tableBranchedFrom = null;
           activeTracingLens = null;
-          tracingLensError = null;
-          hideTracingTooltip();
           compareTargetVersion = null;
           renderAll();
 
@@ -2729,7 +2443,6 @@
       const ltStage = document.getElementById('lightTableStage');
 
       mineLbl.style.display = 'none';
-      hideTracingTooltip();
       inviteBtn.textContent = (tableLensesOpen && !tableBranchedFrom)
         ? 'hide table'
         : 'put on the table →';
@@ -2813,20 +2526,8 @@
     }
 
     // =========================================================================
-    // TRACING-PAPER LENSES (unified centred light-table + 1-shot bundle + auto-branch)
+    // OFFLINE SKELETON VIEW (pure code, zero AI, auto-branch on first edit)
     // =========================================================================
-    const TP_ROLE_LEGEND = {
-      you: { label: 'you', bg: 'var(--tp-silver)' },
-      I: { label: 'I', bg: 'var(--tp-rose)' },
-      third: { label: 'third person', bg: 'var(--tp-platinum)' },
-      quoted: { label: 'quoted speech', bg: 'var(--tp-copper)' },
-      look_back: { label: 'look back', bg: 'var(--tp-platinum)' },
-      shift: { label: 'tense shift', bg: 'var(--tp-copper)' },
-      jump_ahead: { label: 'jump ahead', bg: 'var(--tp-rose)' },
-      breaks_off: { label: 'breaks off', bg: 'var(--tp-champagne)' },
-      unanswered_question: { label: 'open question', bg: 'var(--tp-champagne)' }
-    };
-
     const TP_NUM_WORDS = { 1:'One', 2:'Two', 3:'Three', 4:'Four', 5:'Five', 6:'Six', 7:'Seven', 8:'Eight', 9:'Nine', 10:'Ten', 11:'Eleven', 12:'Twelve' };
     const TP_ORD_WORDS = { 1:'first', 2:'second', 3:'third', 4:'fourth', 5:'fifth', 6:'sixth', 7:'seventh', 8:'eighth', 9:'ninth', 10:'tenth' };
 
@@ -2984,69 +2685,8 @@
     }
 
     function getCachedTracingLens(p, rawText, lensId) {
-      if (!p || !lensId) return null;
-      if (lensId === 'skeleton') {
-        return computeSkeletonClient(rawText || '');
-      }
-      const byV = (p.version_lenses && p.version_lenses[p.version_id]) || {};
-      return byV[lensId] || null;
-    }
-
-    function hideTracingTooltip() {
-      const tip = document.getElementById('tpTooltip');
-      if (!tip) return;
-      tip.classList.remove('visible');
-      tip.setAttribute('aria-hidden', 'true');
-    }
-
-    // Smoothly slide highlight offsets as the writer types directly on top of a lit sheet.
-    function adjustRangeForEdit(s, e, prefix, oldEnd, delta, dropIfTouched) {
-      if (typeof s !== 'number' || typeof e !== 'number') return null;
-      if (e <= prefix) return [s, e];
-      if (s >= oldEnd) return [s + delta, e + delta];
-      if (dropIfTouched) return null;
-      const ns = s < prefix ? s : Math.min(e + delta, prefix + Math.max(0, delta));
-      const ne = Math.max(ns, e + delta);
-      return ne > ns ? [ns, ne] : null;
-    }
-
-    function adjustLensOffsetsForEdit(oldText, newText, p) {
-      if (!p || oldText === newText) return;
-      const byV = p.version_lenses && p.version_lenses[p.version_id];
-      if (!byV) return;
-      let prefix = 0;
-      const minLen = Math.min(oldText.length, newText.length);
-      while (prefix < minLen && oldText.charCodeAt(prefix) === newText.charCodeAt(prefix)) prefix++;
-      let oldEnd = oldText.length;
-      let newEnd = newText.length;
-      while (oldEnd > prefix && newEnd > prefix && oldText.charCodeAt(oldEnd - 1) === newText.charCodeAt(newEnd - 1)) {
-        oldEnd--;
-        newEnd--;
-      }
-      const delta = newEnd - oldEnd;
-      Object.values(byV).forEach(lensData => {
-        if (!lensData || typeof lensData !== 'object') return;
-        lensData.stale = true;
-        if (Array.isArray(lensData.spans)) {
-          lensData.spans = lensData.spans.map(sp => {
-            const adj = adjustRangeForEdit(sp.start, sp.end, prefix, oldEnd, delta, false);
-            return adj ? { ...sp, start: adj[0], end: adj[1] } : null;
-          }).filter(Boolean);
-        }
-        if (Array.isArray(lensData.two_ways)) {
-          lensData.two_ways = lensData.two_ways.map(tw => {
-            const adj = adjustRangeForEdit(tw.start, tw.end, prefix, oldEnd, delta, true);
-            return adj ? { ...tw, start: adj[0], end: adj[1] } : null;
-          }).filter(Boolean);
-        }
-        if (Array.isArray(lensData.clashes)) {
-          lensData.clashes = lensData.clashes.map(cl => {
-            const a = adjustRangeForEdit(cl.start_a, cl.end_a, prefix, oldEnd, delta, true);
-            const b = adjustRangeForEdit(cl.start_b, cl.end_b, prefix, oldEnd, delta, true);
-            return (a && b) ? { ...cl, start_a: a[0], end_a: a[1], start_b: b[0], end_b: b[1] } : null;
-          }).filter(Boolean);
-        }
-      });
+      if (!p || lensId !== 'skeleton') return null;
+      return computeSkeletonClient(rawText || '');
     }
 
     function syncLightTableHeight() {
@@ -3065,7 +2705,7 @@
       if (bd) bd.innerHTML = '';
     }
 
-    function buildLightTableBackdropHtml(rawText, lensId, lensData) {
+    function buildLightTableBackdropHtml(rawText, lensData) {
       const text = rawText || '';
       const len = text.length;
       if (!len || !lensData) return '';
@@ -3082,57 +2722,26 @@
       };
 
       const brightRanges = [];
-      if (lensId === 'skeleton') {
-        (lensData.paragraphs || []).forEach(pr => {
-          if (pr.open_range) {
-            addBounds(pr.open_range.start, pr.open_range.end);
-            brightRanges.push(pr.open_range);
-          }
-          if (pr.close_range) {
-            addBounds(pr.close_range.start, pr.close_range.end);
-            brightRanges.push(pr.close_range);
-          }
-        });
-      } else {
-        (lensData.spans || []).forEach(sp => addBounds(sp.start, sp.end));
-        (lensData.two_ways || []).forEach(tw => addBounds(tw.start, tw.end));
-        (lensData.clashes || []).forEach(cl => {
-          addBounds(cl.start_a, cl.end_a);
-          addBounds(cl.start_b, cl.end_b);
-        });
-      }
+      (lensData.paragraphs || []).forEach(pr => {
+        if (pr.open_range) {
+          addBounds(pr.open_range.start, pr.open_range.end);
+          brightRanges.push(pr.open_range);
+        }
+        if (pr.close_range) {
+          addBounds(pr.close_range.start, pr.close_range.end);
+          brightRanges.push(pr.close_range);
+        }
+      });
 
       const pts = Array.from(cuts).sort((a, b) => a - b);
-      const spans = lensData.spans || [];
-      const twoWays = lensData.two_ways || [];
-      const clashes = lensData.clashes || [];
       let html = '';
-
       for (let i = 0; i < pts.length - 1; i++) {
         const a = pts[i];
         const b = pts[i + 1];
         if (a >= b) continue;
         const seg = escapeHtml(text.slice(a, b));
-
-        if (lensId === 'skeleton') {
-          const isBright = brightRanges.some(r => a >= r.start && b <= r.end);
-          html += `<span class="${isBright ? 'tp-skel-bright' : 'tp-skel-dim'}">${seg}</span>`;
-          continue;
-        }
-
-        const classes = [];
-        if (lensId === 'slips') {
-          const pairIdx = clashes.findIndex(cl =>
-            (a >= cl.start_a && b <= cl.end_a) || (a >= cl.start_b && b <= cl.end_b)
-          );
-          if (pairIdx >= 0) classes.push('tp-tint', `tp-clash-${pairIdx % 3}`);
-        } else {
-          const hitSpan = spans.find(sp => sp.role !== 'unaddressed' && a >= sp.start && b <= sp.end);
-          if (hitSpan) classes.push('tp-tint', `tp-role-${hitSpan.role}`);
-          const hitTw = twoWays.find(tw => a >= tw.start && b <= tw.end);
-          if (hitTw) classes.push('tp-two-way');
-        }
-        html += classes.length ? `<span class="${classes.join(' ')}">${seg}</span>` : seg;
+        const isBright = brightRanges.some(r => a >= r.start && b <= r.end);
+        html += `<span class="${isBright ? 'tp-skel-bright' : 'tp-skel-dim'}">${seg}</span>`;
       }
       if (text.endsWith('\n')) html += ' ';
       return html;
@@ -3151,9 +2760,8 @@
         clearLightTableBackdrop();
         return;
       }
-      stage.classList.add('lt-active');
-      stage.classList.toggle('lt-skeleton', activeTracingLens === 'skeleton');
-      bd.innerHTML = buildLightTableBackdropHtml(rawText, activeTracingLens, lensData);
+      stage.classList.add('lt-active', 'lt-skeleton');
+      bd.innerHTML = buildLightTableBackdropHtml(rawText, lensData);
       syncLightTableHeight();
     }
 
@@ -3173,92 +2781,26 @@
       window.scrollTo({ top: Math.max(0, targetY), behavior: 'smooth' });
     }
 
-    function buildTracingLegendHtml(lensId, lensData) {
-      if (!lensData) return '';
-      if (lensId === 'skeleton') {
-        return '<div class="tp-legend"><span>opening &amp; closing lines bright · edit directly on the page</span></div>';
-      }
-      const items = [];
-      if (lensId === 'slips') {
-        if ((lensData.clashes || []).length) {
-          items.push('<span class="tp-legend-item"><span class="tp-swatch" style="background:var(--tp-copper)"></span>linked pair</span>');
-        }
-      } else {
-        const seen = new Set();
-        (lensData.spans || []).forEach(sp => {
-          if (sp.role && sp.role !== 'unaddressed' && TP_ROLE_LEGEND[sp.role] && !seen.has(sp.role)) {
-            seen.add(sp.role);
-            const info = TP_ROLE_LEGEND[sp.role];
-            items.push(`<span class="tp-legend-item"><span class="tp-swatch" style="background:${info.bg}"></span>${escapeHtml(info.label)}</span>`);
-          }
-        });
-        if ((lensData.two_ways || []).length) {
-          items.push('<span class="tp-legend-item"><span class="tp-swatch dotted"></span>reads two ways</span>');
-        }
-      }
-      return items.length ? `<div class="tp-legend">${items.join('')}</div>` : '<div class="tp-legend"></div>';
+    function buildSkeletonSharesHtml(lensData) {
+      if (!lensData || !Array.isArray(lensData.paragraphs) || lensData.paragraphs.length <= 1) return '';
+      const maxShare = Math.max(0.01, ...lensData.paragraphs.map(pr => pr.share || 0));
+      const items = lensData.paragraphs.map(pr => {
+        const w = Math.max(10, Math.round(((pr.share || 0) / maxShare) * 28));
+        return `<button type="button" class="tp-skel-share-item" data-jump-start="${pr.start}" data-jump-end="${pr.open_range ? pr.open_range.end : pr.end}" title="Jump to paragraph ${escapeHtml(pr.num)}"><span>${escapeHtml(pr.num)}</span><span class="tp-share-track" style="width:28px"><span class="tp-share-fill" style="display:block;width:${w}px"></span></span><span>${escapeHtml(pr.share_label || '')}</span></button>`;
+      }).join('');
+      return `<div class="tp-skel-shares">${items}</div>`;
     }
 
-    function buildTracingNotesListHtml(lensId, lensData) {
-      if (!lensData) return '';
-      if (lensId === 'skeleton' && Array.isArray(lensData.paragraphs) && lensData.paragraphs.length > 1) {
-        const maxShare = Math.max(0.01, ...lensData.paragraphs.map(pr => pr.share || 0));
-        const items = lensData.paragraphs.map(pr => {
-          const w = Math.max(10, Math.round(((pr.share || 0) / maxShare) * 28));
-          return `<button type="button" class="tp-skel-share-item" data-jump-start="${pr.start}" data-jump-end="${pr.open_range ? pr.open_range.end : pr.end}" title="Jump to paragraph ${escapeHtml(pr.num)}"><span>${escapeHtml(pr.num)}</span><span class="tp-share-track" style="width:28px"><span class="tp-share-fill" style="display:block;width:${w}px"></span></span><span>${escapeHtml(pr.share_label || '')}</span></button>`;
-        }).join('');
-        return `<div class="tp-skel-shares">${items}</div>`;
-      }
-      const rows = [];
-      if (lensId === 'voices' || lensId === 'time') {
-        (lensData.two_ways || []).forEach(tw => {
-          rows.push(`<button type="button" class="tp-note-row" data-jump-start="${tw.start}" data-jump-end="${tw.end}"><span class="tp-note-quote">“${escapeHtml(tw.quote)}”</span> — ${escapeHtml(tw.note)}</button>`);
-        });
-      } else if (lensId === 'open_ends') {
-        (lensData.spans || []).forEach(sp => {
-          const quote = sp.start_quote || sp.quote || '';
-          if (!quote) return;
-          const roleLabel = (TP_ROLE_LEGEND[sp.role] && TP_ROLE_LEGEND[sp.role].label) || sp.role || 'open end';
-          rows.push(`<button type="button" class="tp-note-row" data-jump-start="${sp.start}" data-jump-end="${sp.end}"><span class="tp-note-quote">“${escapeHtml(quote)}”</span> — ${escapeHtml(roleLabel)}</button>`);
-        });
-      } else if (lensId === 'slips') {
-        (lensData.clashes || []).forEach(cl => {
-          rows.push(`<button type="button" class="tp-note-row" data-jump-start="${cl.start_a}" data-jump-end="${cl.end_a}"><span class="tp-note-quote">“${escapeHtml(cl.quote_a)}”</span> ↔ <span class="tp-note-quote">“${escapeHtml(cl.quote_b)}”</span>${cl.note ? ` — ${escapeHtml(cl.note)}` : ''}</button>`);
-        });
-      }
-      return rows.length ? `<div class="tp-notes-list">${rows.join('')}</div>` : '';
-    }
-
-    function buildTracingRibbonHtml(rawText, lensId, lensData) {
+    function buildSkeletonRibbonHtml(rawText, lensData) {
       const len = (rawText || '').length;
       if (!lensData || len < 200) return '';
       const segs = [];
-      if (lensId === 'skeleton') {
-        (lensData.paragraphs || []).forEach((pr, idx) => {
-          const left = (pr.start / len) * 100;
-          const width = Math.max(0.8, ((pr.end - pr.start) / len) * 100);
-          const bg = idx % 2 === 0 ? 'rgba(var(--metal), 0.36)' : 'rgba(var(--metal), 0.20)';
-          segs.push(`<div class="tp-ribbon-seg" style="left:${left.toFixed(2)}%;width:${width.toFixed(2)}%;background:${bg}"></div>`);
-        });
-      } else if (lensId === 'slips') {
-        (lensData.clashes || []).forEach((cl, idx) => {
-          const bg = idx % 3 === 0 ? 'var(--tp-copper)' : (idx % 3 === 1 ? 'var(--tp-platinum)' : 'var(--tp-rose)');
-          [[cl.start_a, cl.end_a], [cl.start_b, cl.end_b]].forEach(([s, e]) => {
-            const left = (s / len) * 100;
-            const width = Math.max(1.2, ((e - s) / len) * 100);
-            segs.push(`<div class="tp-ribbon-seg" style="left:${left.toFixed(2)}%;width:${width.toFixed(2)}%;background:${bg}"></div>`);
-          });
-        });
-      } else {
-        (lensData.spans || []).forEach(sp => {
-          if (!sp.role || sp.role === 'unaddressed') return;
-          const info = TP_ROLE_LEGEND[sp.role];
-          if (!info) return;
-          const left = (sp.start / len) * 100;
-          const width = Math.max(0.9, ((sp.end - sp.start) / len) * 100);
-          segs.push(`<div class="tp-ribbon-seg" style="left:${left.toFixed(2)}%;width:${width.toFixed(2)}%;background:${info.bg}"></div>`);
-        });
-      }
+      (lensData.paragraphs || []).forEach((pr, idx) => {
+        const left = (pr.start / len) * 100;
+        const width = Math.max(0.8, ((pr.end - pr.start) / len) * 100);
+        const bg = idx % 2 === 0 ? 'rgba(var(--metal), 0.36)' : 'rgba(var(--metal), 0.20)';
+        segs.push(`<div class="tp-ribbon-seg" style="left:${left.toFixed(2)}%;width:${width.toFixed(2)}%;background:${bg}"></div>`);
+      });
       if (!segs.length) return '';
       return `<div class="tp-ribbon" id="tpRibbon" title="Whole piece in miniature — click to jump">${segs.join('')}</div>`;
     }
@@ -3272,116 +2814,47 @@
       }
       wrap.style.display = 'block';
 
-      const buttonsHtml = TRACING_LENSES.map((l, idx) => {
-        const isActive = activeTracingLens === l.id;
-        const sep = idx < TRACING_LENSES.length - 1 ? '<span class="tp-sep" aria-hidden="true">·</span>' : '';
-        const tip = isActive ? 'Click again or press Esc to lift this sheet' : `Lay ${l.label} tracing paper over your draft`;
-        return `<button type="button" class="tp-btn ${isActive ? 'active' : ''}" data-tp-lens="${l.id}" aria-pressed="${isActive ? 'true' : 'false'}" title="${escapeHtml(tip)}">${escapeHtml(l.label)}</button>${sep}`;
-      }).join('');
-
+      const isActive = activeTracingLens === 'skeleton';
+      const tip = isActive ? 'Click again or press Esc to lift Skeleton' : 'Dim middle sentences so opening and closing lines stand out';
       const branchNote = tableBranchedFrom
         ? `<span class="tp-branch-tag">editing as ${escapeHtml(p.version_id)} (${escapeHtml(tableBranchedFrom)} kept)</span>`
         : '';
 
-      const rightControls = '<button type="button" class="micro lit tp-refresh-btn" id="btnTpClose" title="Close tracing paper and return to desk">close ×</button>';
-
       let captionBlock = '';
-      if (activeTracingLens) {
-        const lensMeta = TRACING_LENSES.find(l => l.id === activeTracingLens);
-        const lensData = getCachedTracingLens(p, rawText, activeTracingLens);
-        if ((bundleLoading && lensMeta && lensMeta.poweredBy === 'llm' && !lensData) || tracingLensLoading === activeTracingLens) {
-          captionBlock = `
-            <div class="tp-caption-block">
-              <p class="tp-caption quiet">Preparing ${escapeHtml(lensMeta ? lensMeta.label.toLowerCase() : activeTracingLens)} tracing paper…</p>
-            </div>
-          `;
-        } else if (tracingLensError || (bundleError && !lensData && lensMeta && lensMeta.poweredBy === 'llm')) {
-          const msg = tracingLensError || bundleError;
-          captionBlock = `
-            <div class="tp-caption-block">
-              <p class="tp-caption quiet">${escapeHtml(msg)}</p>
-              <div class="tp-meta-row">
-                <div class="tp-legend">${branchNote}</div>
-                <span class="tp-refresh-row">
-                  ${bundleNeedsKey ? '<button type="button" class="micro lit tp-refresh-btn" id="btnTpOpenKey" style="color:rgb(var(--metal))">add ai key →</button>' : ''}
-                  <button type="button" class="micro lit tp-refresh-btn" id="btnTpRefresh">try again ↺</button>
-                </span>
-              </div>
-            </div>
-          `;
-        } else if (lensData) {
-          const isLlm = lensMeta && lensMeta.poweredBy === 'llm';
-          const staleText = lensData.stale
-            ? (tableBranchedFrom ? `<span>read on ${escapeHtml(tableBranchedFrom)}</span>` : '<span>read before your latest edits</span>')
-            : '';
-          const refreshBit = isLlm
-            ? `<span class="tp-refresh-row">${branchNote}${staleText}<button type="button" class="micro lit tp-refresh-btn" id="btnTpRefresh" title="Re-read this lens on current text">refresh ↺</button></span>`
-            : (branchNote ? `<span class="tp-refresh-row">${branchNote}</span>` : '');
-          captionBlock = `
-            <div class="tp-caption-block">
-              <p class="tp-caption">${escapeHtml(lensData.caption || '')}</p>
-              ${buildTracingNotesListHtml(activeTracingLens, lensData)}
-              <div class="tp-meta-row">
-                ${buildTracingLegendHtml(activeTracingLens, lensData)}
-                ${refreshBit}
-              </div>
-              ${buildTracingRibbonHtml(rawText, activeTracingLens, lensData)}
-            </div>
-          `;
-        }
-      } else if (bundleLoading) {
+      if (!(rawText || '').trim()) {
+        captionBlock = `<div class="tp-caption-block" style="padding-top:12px;"><p class="tp-caption quiet">Write or paste a draft before putting it on the table.</p></div>`;
+      } else if (isActive) {
+        const lensData = computeSkeletonClient(rawText);
         captionBlock = `
           <div class="tp-caption-block">
-            <p class="tp-caption quiet">Preparing tracing-paper sheets… Skeleton is ready now; click any sheet when you want to lay it over the draft.</p>
-          </div>
-        `;
-      } else if (bundleError) {
-        captionBlock = `
-          <div class="tp-caption-block">
-            <p class="tp-caption quiet">${escapeHtml(bundleError)}</p>
+            <p class="tp-caption">${escapeHtml(lensData.caption || '')}</p>
+            ${buildSkeletonSharesHtml(lensData)}
             <div class="tp-meta-row">
-              <div class="tp-legend">${branchNote}</div>
-              <span class="tp-refresh-row">
-                ${bundleNeedsKey ? '<button type="button" class="micro lit tp-refresh-btn" id="btnTpOpenKey" style="color:rgb(var(--metal))">add ai key →</button>' : ''}
-                <button type="button" class="micro lit tp-refresh-btn" id="btnTpRetryBundle">try again ↺</button>
-              </span>
+              <div class="tp-legend"><span>opening &amp; closing lines bright · edit directly on the page</span></div>
+              ${branchNote ? `<span class="tp-refresh-row">${branchNote}</span>` : ''}
             </div>
+            ${buildSkeletonRibbonHtml(rawText, lensData)}
           </div>
         `;
-      } else if (branchNote) {
-        captionBlock = `<div class="tp-caption-block" style="padding-top:10px;"><p class="tp-caption quiet">Pick a sheet above to lay it lightly over your draft — you can edit straight on the page at any time.</p><div class="tp-meta-row" style="margin-top:8px;"><div class="tp-legend">${branchNote}</div></div></div>`;
       } else {
-        captionBlock = `<div class="tp-caption-block" style="padding-top:12px;"><p class="tp-caption quiet">Pick a sheet above to lay it lightly over your draft — you can edit straight on the page at any time.</p></div>`;
+        captionBlock = `<div class="tp-caption-block" style="padding-top:12px;"><p class="tp-caption quiet">Toggle Skeleton above to dim middle sentences and inspect paragraph proportions. Editing here automatically branches into the next version.</p>${branchNote ? `<div class="tp-meta-row" style="margin-top:8px;"><div class="tp-legend">${branchNote}</div></div>` : ''}</div>`;
       }
 
       wrap.innerHTML = `
         <div class="tp-bar">
-          <div class="tp-bar-left" role="group" aria-label="Tracing-paper lenses">
-            <span class="micro tp-bar-label">tracing paper</span>
-            ${buttonsHtml}
+          <div class="tp-bar-left" role="group" aria-label="Offline Skeleton view">
+            <span class="micro tp-bar-label">table · offline</span>
+            <button type="button" class="tp-btn ${isActive ? 'active' : ''}" data-tp-lens="skeleton" aria-pressed="${isActive ? 'true' : 'false'}" title="${escapeHtml(tip)}">Skeleton</button>
           </div>
           <div style="display:inline-flex;align-items:baseline;gap:14px;">
-            ${rightControls}
+            <button type="button" class="micro lit tp-refresh-btn" id="btnTpClose" title="Close table and return to desk">close ×</button>
           </div>
         </div>
         ${captionBlock}
       `;
 
-      wrap.querySelectorAll('[data-tp-lens]').forEach(btn => {
-        btn.addEventListener('click', () => toggleTracingLens(btn.dataset.tpLens, false));
-      });
-      wrap.querySelector('#btnTpClose')?.addEventListener('click', () => {
-        closeTracingTable();
-      });
-      wrap.querySelector('#btnTpOpenKey')?.addEventListener('click', () => {
-        promptBYOKIfNeeded();
-      });
-      wrap.querySelector('#btnTpRefresh')?.addEventListener('click', () => {
-        if (activeTracingLens) toggleTracingLens(activeTracingLens, true);
-      });
-      wrap.querySelector('#btnTpRetryBundle')?.addEventListener('click', () => {
-        openTracingTable(true);
-      });
+      wrap.querySelector('[data-tp-lens="skeleton"]')?.addEventListener('click', () => toggleTracingLens('skeleton'));
+      wrap.querySelector('#btnTpClose')?.addEventListener('click', () => closeTracingTable());
       wrap.querySelectorAll('[data-jump-start]').forEach(btn => {
         btn.addEventListener('click', () => {
           jumpEditorToRange(Number(btn.dataset.jumpStart), Number(btn.dataset.jumpEnd));
@@ -3409,12 +2882,10 @@
       }
     }
 
-    async function openTracingTable(forceFresh = false) {
+    async function openTracingTable() {
       const p = getPiece();
       const ed = document.getElementById('deskEditor');
       if (!p || !ed) return;
-      document.getElementById('keyPopoverForm')?.classList.remove('open');
-
       if (diffMode) diffMode = false;
 
       if (ed.dataset.key === `${currentSlug}:${p.version_id}`) {
@@ -3422,151 +2893,32 @@
         p.paragraphs = parseRawToParagraphs(ed.value);
       }
       const curText = (p.version_texts[p.version_id] || ed.value || '').trim();
-      if (!curText) {
-        tableLensesOpen = true;
-        bundleNeedsKey = false;
-        bundleError = 'Write or paste a draft before putting it on the table.';
-        renderAll();
-        scrollTracingBarIntoView();
-        return;
-      }
-
-      if (draftDirty) {
+      if (curText && draftDirty) {
         await flushDraftSave();
       }
 
       tableLensesOpen = true;
-      tableFrozenVersion = p.version_id;
-      tableFrozenText = ed.value || curText;
+      tableFrozenVersion = curText ? p.version_id : null;
+      tableFrozenText = curText ? (ed.value || curText) : '';
       tableBranchedFrom = null;
-      bundleError = null;
-      bundleNeedsKey = false;
-      tracingLensError = null;
-      if (!forceFresh) activeTracingLens = null; // always start with all five sheets off
-
-      const byV = (p.version_lenses && p.version_lenses[p.version_id]) || {};
-      const llmIds = ['voices', 'time', 'open_ends', 'slips'];
-      const allFresh = !forceFresh && llmIds.every(id => byV[id] && !byV[id].stale);
-      if (allFresh) {
-        bundleLoading = false;
-        renderAll();
-        scrollTracingBarIntoView();
-        return;
-      }
-
-      bundleLoading = true;
+      activeTracingLens = curText ? 'skeleton' : null;
       renderAll();
       scrollTracingBarIntoView();
-
-      const targetSlug = currentSlug;
-      const targetV = p.version_id;
-      const res = await apiPost('/api/lenses/bundle', {
-        slug: targetSlug,
-        version: targetV,
-        text: tableFrozenText,
-        force_fresh: Boolean(forceFresh)
-      });
-
-      bundleLoading = false;
-      const targetPiece = STUDIO_DATA.pieces[targetSlug];
-      if (res && !res.__error && res.lenses && targetPiece) {
-        targetPiece.version_lenses = targetPiece.version_lenses || {};
-        const saved = {};
-        llmIds.forEach(id => {
-          if (res.lenses[id]) saved[id] = res.lenses[id];
-        });
-        targetPiece.version_lenses[targetV] = saved;
-        // If user already started editing into v2 while the v1 bundle was in flight, copy into active v2 as stale too.
-        if (targetPiece.version_id !== targetV && !targetPiece.version_lenses[targetPiece.version_id]) {
-          targetPiece.version_lenses[targetPiece.version_id] = JSON.parse(JSON.stringify(saved));
-          Object.values(targetPiece.version_lenses[targetPiece.version_id]).forEach(l => { l.stale = true; });
-        }
-      } else if (res && res.error === 'BYOK_REQUIRED') {
-        bundleNeedsKey = true;
-        bundleError = 'Skeleton works offline with no key. Add an AI key to light Voices, Time, Open ends, and Slips.';
-      } else {
-        bundleNeedsKey = false;
-        bundleError = (res && res.message) || 'Could not prepare the tracing-paper sheets right now.';
-      }
-      renderAll();
     }
 
-    async function toggleTracingLens(lensId, forceFresh = false) {
-      const p = getPiece();
-      const ed = document.getElementById('deskEditor');
-      if (!p) return;
-      if (!forceFresh && activeTracingLens === lensId) {
-        activeTracingLens = null;
-        tracingLensError = null;
-        renderManuscript();
-        return;
-      }
-
-      const curText = (ed && ed.dataset.key === `${currentSlug}:${p.version_id}`)
-        ? ed.value
-        : (p.version_texts[p.version_id] || paragraphsToRawText(p.paragraphs));
-
-      if (!curText.trim()) {
-        activeTracingLens = lensId;
-        tracingLensError = 'Write or paste a draft first.';
-        renderManuscript();
-        return;
-      }
-
-      activeTracingLens = lensId;
-      tracingLensError = null;
-
-      if (lensId === 'skeleton') {
-        renderManuscript();
-        return;
-      }
-
-      const existing = !forceFresh ? getCachedTracingLens(p, curText, lensId) : null;
-      if (existing) {
-        renderManuscript();
-        return;
-      }
-      if (!forceFresh && bundleLoading) {
-        renderManuscript();
-        return;
-      }
-
-      tracingLensLoading = lensId;
-      renderManuscript();
-
-      const res = await apiPost('/api/lens', {
-        slug: currentSlug,
-        version: p.version_id,
-        lens: lensId,
-        text: curText,
-        force_fresh: Boolean(forceFresh)
-      });
-
-      if (tracingLensLoading === lensId) tracingLensLoading = null;
-      if (res && !res.__error && res.result) {
-        bundleNeedsKey = false;
-        p.version_lenses = p.version_lenses || {};
-        p.version_lenses[p.version_id] = { ...(p.version_lenses[p.version_id] || {}), ...(res.all_lenses || {}), [lensId]: res.result };
-      } else if (activeTracingLens === lensId) {
-        if (res && res.error === 'BYOK_REQUIRED') {
-          bundleNeedsKey = true;
-          tracingLensError = 'This reading sheet needs an AI key. Skeleton works offline right now without one.';
-        } else {
-          bundleNeedsKey = false;
-          tracingLensError = (res && res.message) || 'Could not lay this sheet right now.';
-        }
-      }
+    function toggleTracingLens(lensId) {
+      if (lensId !== 'skeleton') return;
+      activeTracingLens = activeTracingLens === 'skeleton' ? null : 'skeleton';
       renderManuscript();
     }
 
-    async function autoBranchOnFirstEdit(p, ed, prevText) {
+    async function autoBranchOnFirstEdit(p, ed) {
       if (autoBranchInFlight) return;
       autoBranchInFlight = true;
       const fromV = tableFrozenVersion;
       const frozenText = tableFrozenText;
       const newText = ed.value;
 
-      // Freeze v1 cleanly on the client and step straight into the next version without moving the caret.
       p.version_texts[fromV] = frozenText;
       const maxNum = p.versions.reduce((mx, v) => Math.max(mx, parseInt(String(v).replace(/\D/g, ''), 10) || 1), 1);
       const nextV = `v${maxNum + 1}`;
@@ -3574,13 +2926,6 @@
       p.version_texts[nextV] = newText;
       p.version_notes = p.version_notes || {};
       if (p.version_notes[fromV]) p.version_notes[nextV] = p.version_notes[fromV];
-      p.version_lenses = p.version_lenses || {};
-      if (p.version_lenses[fromV]) {
-        // Clone untouched v1 lenses into v2 FIRST so v1's offsets stay 100% intact.
-        const cloned = JSON.parse(JSON.stringify(p.version_lenses[fromV]));
-        Object.values(cloned).forEach(l => { l.stale = true; });
-        p.version_lenses[nextV] = cloned;
-      }
 
       p.version_id = nextV;
       p.paragraphs = parseRawToParagraphs(newText);
@@ -3588,21 +2933,12 @@
       tableBranchedFrom = fromV;
       tableFrozenVersion = null;
 
-      // Slide offsets ONLY on the new version (v2), leaving frozen v1 completely pure.
-      adjustLensOffsetsForEdit(prevText != null ? prevText : frozenText, newText, p);
-
-      // Re-render version pills, header, and tracing-paper strip without touching #deskEditor.value or focus.
       renderTracingPaperBar(p, newText);
       renderLightTableBackdrop(p, newText);
-      const vList = document.getElementById('versionList');
-      if (vList) {
-        // Refresh footer pills cleanly via renderManuscript (ed.dataset.key already matches so ed.value is untouched).
-        renderManuscript();
-      }
+      renderManuscript();
       if (deskMarginMode === 'notes') renderDeskCompanion();
 
       try {
-        // Persist the frozen v1 snapshot check first if needed, then create the v2 snapshot on disk.
         const saved = await apiPost('/api/save', { slug: currentSlug, text: ed.value, snapshot: true });
         if (saved && !saved.__error) {
           const liveNow = ed.value;
@@ -3623,51 +2959,10 @@
       }
     }
 
-    async function runChangeSummary(forceFresh = false, triggerEl = null) {
-      const p = getPiece();
-      if (!p) return;
-      const currentTxt = p.version_texts[p.version_id] || paragraphsToRawText(p.paragraphs);
-      const fbKey = `${currentSlug}:${p.version_id}`;
-      if (!currentTxt.trim()) {
-        changeNoteFeedback = {
-          key: fbKey,
-          needsKey: false,
-          message: 'Write or paste prose on The Desk first.'
-        };
-        renderAll();
-        return;
-      }
-      if (triggerEl) {
-        pulseAlongSpine(triggerEl, document.getElementById('deskCompanionWrap'), 850);
-      }
-      const res = await apiPost('/api/changes', {
-        slug: currentSlug,
-        version: p.version_id,
-        text: currentTxt,
-        force_fresh: Boolean(forceFresh)
-      });
-      if (res && !res.__error) {
-        changeNoteFeedback = null;
-        if (res.piece) {
-          applyServerPieceData(currentSlug, res.piece);
-        } else if (res.change_note) {
-          p.version_changes = p.version_changes || {};
-          p.version_changes[p.version_id] = res.change_note;
-        }
-      } else if (res && res.__error) {
-        const needsKey = res.error === 'BYOK_REQUIRED';
-        const plainMsg = needsKey
-          ? 'Writing up what changed needs an AI key. You can still see every cut and addition offline with compare.'
-          : (res.message || 'Could not write up what changed right now.');
-        changeNoteFeedback = { key: fbKey, needsKey, message: plainMsg };
-      }
-      renderAll();
-    }
-
     async function switchRoom(targetRoom) {
       closeTransientPopovers();
       if (targetRoom === 'table') {
-        await openTracingTable(false);
+        await openTracingTable();
         return;
       }
       resetTableOverlayState();
@@ -3687,18 +2982,14 @@
       const ed = document.getElementById('deskEditor');
       const newText = ed ? ed.value : '';
       if (p) {
-        const prevText = lastEditorText;
         lastEditorText = newText;
         if (tableLensesOpen && tableFrozenVersion && p.version_id === tableFrozenVersion && !autoBranchInFlight && newText.trim() !== tableFrozenText.trim()) {
           updateWordCountLabel();
-          autoBranchOnFirstEdit(p, ed, prevText);
+          autoBranchOnFirstEdit(p, ed);
           return;
         }
-        adjustLensOffsetsForEdit(prevText, newText, p);
-        if (tableLensesOpen && activeTracingLens) {
-          if (activeTracingLens === 'skeleton') {
-            renderTracingPaperBar(p, newText);
-          }
+        if (tableLensesOpen && activeTracingLens === 'skeleton') {
+          renderTracingPaperBar(p, newText);
           renderLightTableBackdrop(p, newText);
         } else {
           syncLightTableHeight();
@@ -4079,7 +3370,6 @@
         p.version_texts[p.version_id] = ed.value;
       }
       diffMode = !diffMode;
-      document.getElementById('keyPopoverForm')?.classList.remove('open');
       renderManuscript();
       if (diffMode) {
         const diffEl = document.getElementById('diffSurface');
@@ -4099,77 +3389,6 @@
       applySurface(cur === 'obsidian' ? 'daylight' : 'obsidian');
     });
 
-    document.getElementById('btnToggleKeyPopover').addEventListener('click', () => {
-      document.getElementById('keyPopoverForm').classList.toggle('open');
-      document.getElementById('llmKeySavedStatus').textContent = '';
-    });
-
-    document.getElementById('btnCloseKeyPopover').addEventListener('click', () => {
-      document.getElementById('keyPopoverForm').classList.remove('open');
-    });
-
-    document.getElementById('llmProviderSelect')?.addEventListener('change', () => {
-      renderDiscoveredModels([]);
-      const statusEl = document.getElementById('llmKeySavedStatus');
-      if (statusEl) statusEl.textContent = '';
-    });
-
-    document.getElementById('btnFetchLiveModels')?.addEventListener('click', async () => {
-      const provider = document.getElementById('llmProviderSelect').value;
-      const apiKey = document.getElementById('llmApiKeyInput').value.trim();
-      const customInp = document.getElementById('llmCustomModelInput');
-      const statusEl = document.getElementById('llmKeySavedStatus');
-      if (statusEl) statusEl.textContent = 'fetching live models…';
-      const res = await apiPost('/api/llm-models', { provider, api_key: apiKey || undefined });
-      if (!res || res.__error || res.error) {
-        if (statusEl) statusEl.textContent = (res && (res.error || res.message)) || 'could not fetch models';
-        return;
-      }
-      const models = res.models || [];
-      renderDiscoveredModels(models);
-      if (models.length > 0) {
-        if (customInp && !customInp.value.trim()) {
-          customInp.value = models[0];
-        }
-        if (statusEl) statusEl.textContent = `✓ ${models.length} live model(s) found`;
-      } else {
-        if (statusEl) statusEl.textContent = '0 models returned';
-      }
-    });
-
-    document.getElementById('keyPopoverForm').addEventListener('submit', async e => {
-      e.preventDefault();
-      const provider = document.getElementById('llmProviderSelect').value;
-      const model = (document.getElementById('llmCustomModelInput')?.value || '').trim();
-      const apiKey = document.getElementById('llmApiKeyInput').value.trim();
-      const statusEl = document.getElementById('llmKeySavedStatus');
-      if (!model) {
-        if (statusEl) statusEl.textContent = 'enter a model ID or click list models ↺';
-        document.getElementById('llmCustomModelInput')?.focus();
-        return;
-      }
-      if (statusEl) statusEl.textContent = 'verifying model…';
-      const payload = { provider, model, validate: true };
-      if (apiKey) payload.api_key = apiKey;
-      const res = await apiPost('/api/llm-config', payload);
-      if (res && !res.__error) {
-        applyServerLLMStatus(res);
-        document.getElementById('llmApiKeyInput').value = '';
-        if (res.validation && res.validation.valid === false) {
-          if (statusEl) statusEl.textContent = res.validation.error || 'model validation failed';
-          return;
-        }
-        if (statusEl) {
-          statusEl.textContent = (res.validation && res.validation.message) || `✓ saved ${provider} · ${model}`;
-        }
-        setTimeout(() => {
-          document.getElementById('keyPopoverForm').classList.remove('open');
-        }, 700);
-      } else if (statusEl) {
-        statusEl.textContent = (res && res.message) || 'save failed';
-      }
-    });
-
     // Quiet Keyboard Shortcuts (Cmd/Ctrl+Shift+X cut to drawer, Escape close)
     window.addEventListener('keydown', e => {
       if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key.toLowerCase() === 'x') {
@@ -4181,10 +3400,7 @@
         const newPieceForm = document.getElementById('newPieceForm');
         const renamePieceForm = document.getElementById('renamePieceForm');
         const deletePieceConfirm = document.getElementById('deletePieceConfirm');
-        const keyPopoverForm = document.getElementById('keyPopoverForm');
-        if (keyPopoverForm && keyPopoverForm.classList.contains('open')) {
-          keyPopoverForm.classList.remove('open');
-        } else if (deletePieceConfirm && deletePieceConfirm.classList.contains('open')) {
+        if (deletePieceConfirm && deletePieceConfirm.classList.contains('open')) {
           deletePieceConfirm.classList.remove('open');
         } else if (renamePieceForm && renamePieceForm.classList.contains('open')) {
           renamePieceForm.classList.remove('open');
@@ -4198,8 +3414,6 @@
           renderAll();
         } else if (activeTracingLens) {
           activeTracingLens = null;
-          tracingLensError = null;
-          hideTracingTooltip();
           renderManuscript();
         } else if (diffMode) {
           diffMode = false;
@@ -4226,6 +3440,5 @@
     renderAll();
     bootstrapFromServer();
   </script>
-  <div id="tpTooltip" class="tp-tooltip" role="tooltip" aria-hidden="true"></div>
 </body>
 </html>

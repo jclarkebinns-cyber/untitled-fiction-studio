@@ -217,9 +217,7 @@ def build_diff_profile(
             changed_word_count=0,
             deleted_sentences_count=0,
             moved_paragraphs_count=0,
-            skip_trajectory_auditor=True,
-            skip_reason="INITIAL_SNAPSHOT (v001): No prior version exists; Agent B skipped (0 tokens).",
-            recommended_model_tier="SKIP",
+            is_small_change=True,
             skeleton_summary=skeleton_summary,
             hunks=[],
         )
@@ -300,31 +298,14 @@ def build_diff_profile(
             )
         )
 
-    # Check micro-edit gate (< 15 words changed and 0 deleted sentences)
-    if changed_words < 15 and deleted_sentences == 0:
-        return DiffProfile(
-            from_version=prev_version_id,
-            to_version=curr_profile.version_id,
-            changed_word_count=changed_words,
-            deleted_sentences_count=deleted_sentences,
-            moved_paragraphs_count=0,
-            skip_trajectory_auditor=True,
-            skip_reason=f"MICRO_EDIT_GATE: Only {changed_words} words changed (< 15 word threshold); Agent B skipped (0 tokens).",
-            recommended_model_tier="SKIP",
-            skeleton_summary=skeleton_summary,
-            hunks=hunks,
-        )
-
-    tier = "gemini-2.5-flash" if len(hunks) <= 5 else "gemini-2.5-pro"
+    is_small_change = changed_words < 15 and deleted_sentences == 0
     return DiffProfile(
         from_version=prev_version_id,
         to_version=curr_profile.version_id,
         changed_word_count=changed_words,
         deleted_sentences_count=deleted_sentences,
         moved_paragraphs_count=0,
-        skip_trajectory_auditor=False,
-        skip_reason=None,
-        recommended_model_tier=tier,
+        is_small_change=is_small_change,
         skeleton_summary=skeleton_summary,
         hunks=hunks,
     )

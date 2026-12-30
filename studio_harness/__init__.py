@@ -1,4 +1,4 @@
-"""Untitled Fiction Studio — file-first fiction drafting with non-judgemental tracing-paper lenses."""
+"""Untitled Fiction Studio — local, file-first provenance drafting studio (zero AI)."""
 
 from .models import ColdProfile, DiffHunk, DiffProfile, ParagraphCoord, SectionProportion, SentenceCoord
 from .session import StudioSessionManager

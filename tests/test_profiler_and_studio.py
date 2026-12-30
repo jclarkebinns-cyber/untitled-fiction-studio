@@ -1,4 +1,4 @@
-"""Core tests for manuscript profiling, version/piece lifecycle, Drawer, backups, clean export, and macOS app health."""
+"""Offline tests for manuscript profiling, version/piece provenance, notes, Drawer, Skeleton, backups, exports, HTTP API, and macOS app health."""
 
 from __future__ import annotations
 
@@ -8,13 +8,14 @@ import shutil
 import tempfile
 import threading
 import unittest
+import urllib.error
 import urllib.request
 
-from studio_harness.llm_providers import BYOKRequiredError, LLMConfig
 from studio_harness.macos_app import main as macos_app_main
 from studio_harness.profiler import build_cold_profile, build_diff_profile
 from studio_harness.server import StudioRequestHandler, create_http_server
 from studio_harness.session import StudioSessionManager
+from studio_harness.tracing_lenses import build_skeleton_lens, human_share
 from studio_harness.workspace import bootstrap_workspace_if_needed
 
 SAMPLE_DIALOGUE = (
@@ -52,17 +53,16 @@ class TestProfilerAndStudio(unittest.TestCase):
         self.assertIn("Mr. Hale", p2_sents[2])
         self.assertGreater(prof.quoted_dialogue_pct, 0.0)
 
-    def test_2_cross_draft_diff_and_micro_edit_gate(self) -> None:
-        p1 = build_cold_profile("stair", "v001", SAMPLE_DIALOGUE)
+    def test_2_cross_draft_diff_and_small_change_flag(self) -> None:
         tiny = SAMPLE_DIALOGUE.replace("brass", "iron")
         p_tiny = build_cold_profile("stair", "v002", tiny)
         d_tiny = build_diff_profile("v001", SAMPLE_DIALOGUE, p_tiny, tiny)
-        self.assertTrue(d_tiny.skip_trajectory_auditor)
+        self.assertTrue(d_tiny.is_small_change)
         self.assertLess(d_tiny.changed_word_count, 15)
 
         p2 = build_cold_profile("stair", "v002", SAMPLE_V2)
         d_big = build_diff_profile("v001", SAMPLE_DIALOGUE, p2, SAMPLE_V2)
-        self.assertFalse(d_big.skip_trajectory_auditor)
+        self.assertFalse(d_big.is_small_change)
         self.assertGreater(len(d_big.hunks), 0)
 
     def test_3_piece_and_version_lifecycle_with_trash_undo(self) -> None:
@@ -119,21 +119,43 @@ class TestProfilerAndStudio(unittest.TestCase):
         self.assertEqual(rtf_ct, "application/rtf")
         self.assertTrue(rtf_bytes.decode("utf-8").startswith(r"{\rtf1"))
 
-    def test_5_byok_required_for_llm_lenses_while_skeleton_runs_offline(self) -> None:
+    def test_5_notes_carry_forward_and_persist(self) -> None:
         ws = self._workspace()
-        mgr = StudioSessionManager(ws, llm_config=LLMConfig(provider="gemini", model="", api_key=""))
+        mgr = StudioSessionManager(ws)
         mgr.save_draft_or_snapshot("untitled", SAMPLE_DIALOGUE, create_snapshot=False, version_id="v1")
 
-        # Skeleton is pure code and works with no key
-        sk = mgr.run_tracing_lens("untitled", "skeleton", version_id="v1")
-        self.assertEqual(sk["token_estimate"], 0)
-        self.assertEqual(len(sk["result"]["paragraphs"]), 2)
+        saved = mgr.save_notes("untitled", "v1", "Check the stair lighting.")
+        self.assertEqual(saved["version_notes"]["v1"], "Check the stair lighting.")
 
-        # LLM lens refuses cleanly with BYOKRequiredError
-        with self.assertRaises(BYOKRequiredError):
+        mgr.save_draft_or_snapshot("untitled", SAMPLE_V2, create_snapshot=True)
+        notes = mgr.get_piece_data("untitled", "v2")["version_notes"]
+        self.assertEqual(notes["v1"], "Check the stair lighting.")
+        self.assertEqual(notes["v2"], "Check the stair lighting.")
+
+        mgr.save_notes("untitled", "v2", "")
+        self.assertEqual(mgr.get_piece_data("untitled", "v2")["version_notes"]["v2"], "")
+        self.assertEqual(mgr.get_piece_data("untitled", "v1")["version_notes"]["v1"], "Check the stair lighting.")
+
+    def test_6_skeleton_is_pure_offline_code_and_rejects_other_lenses(self) -> None:
+        ws = self._workspace()
+        mgr = StudioSessionManager(ws)
+        mgr.save_draft_or_snapshot("untitled", SAMPLE_DIALOGUE, create_snapshot=False, version_id="v1")
+
+        sk = mgr.run_tracing_lens("untitled", "skeleton", version_id="v1")
+        self.assertEqual(sk["lens"], "skeleton")
+        self.assertEqual(sk["result"]["powered_by"], "code")
+        self.assertEqual(len(sk["result"]["paragraphs"]), 2)
+        self.assertNotIn("%", sk["result"]["caption"])
+        self.assertEqual(human_share(0.5), "about half")
+
+        direct = build_skeleton_lens(SAMPLE_DIALOGUE)
+        self.assertIsNotNone(direct["paragraphs"][0]["open_range"])
+        self.assertIsNotNone(direct["paragraphs"][0]["close_range"])
+
+        with self.assertRaises(ValueError):
             mgr.run_tracing_lens("untitled", "voices", version_id="v1")
 
-    def test_6_http_health_bootstrap_and_macos_check_only(self) -> None:
+    def test_7_offline_http_api_removed_ai_routes_and_macos_check(self) -> None:
         ws = self._workspace()
         prev_mgr = StudioRequestHandler.manager
         server = create_http_server(host="127.0.0.1", port=0, workspace_dir=ws)
@@ -144,13 +166,40 @@ class TestProfilerAndStudio(unittest.TestCase):
             with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/health", timeout=5) as r:
                 health = json.loads(r.read().decode("utf-8"))
             self.assertTrue(health["ok"])
-            self.assertNotIn("lean_mirror", health)
+            self.assertNotIn("llm", health)
 
             with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/bootstrap", timeout=5) as r:
                 boot = json.loads(r.read().decode("utf-8"))
             self.assertIn("pieces", boot)
-            self.assertNotIn("praxis", boot)
-            self.assertNotIn("codex", boot)
+            self.assertNotIn("llm", boot)
+
+            # Offline Skeleton endpoint works cleanly
+            req = urllib.request.Request(
+                f"http://127.0.0.1:{port}/api/lens",
+                data=json.dumps({"slug": "untitled", "lens": "skeleton", "text": SAMPLE_DIALOGUE}).encode("utf-8"),
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            with urllib.request.urlopen(req, timeout=5) as r:
+                lens_resp = json.loads(r.read().decode("utf-8"))
+            self.assertEqual(lens_resp["lens"], "skeleton")
+
+            # Removed AI endpoints return 404
+            for removed_get in ("/api/llm-config", "/api/lenses"):
+                with self.assertRaises(urllib.error.HTTPError) as ctx:
+                    urllib.request.urlopen(f"http://127.0.0.1:{port}{removed_get}", timeout=5)
+                self.assertEqual(ctx.exception.code, 404)
+
+            for removed_post in ("/api/llm-config", "/api/llm-models", "/api/lenses/bundle", "/api/changes"):
+                req_rm = urllib.request.Request(
+                    f"http://127.0.0.1:{port}{removed_post}",
+                    data=b"{}",
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+                with self.assertRaises(urllib.error.HTTPError) as ctx:
+                    urllib.request.urlopen(req_rm, timeout=5)
+                self.assertEqual(ctx.exception.code, 404)
         finally:
             server.shutdown()
             server.server_close()

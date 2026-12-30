@@ -5,14 +5,14 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "untitled-fiction-studio"
 version = "1.0.0"
-description = "A file-first fiction drafting studio built on one rule: AI for reportage, not taste."
+description = "A quiet, local, file-first provenance writing studio — zero AI, zero network calls."
 readme = "README.md"
 license = { file = "LICENSE" }
 requires-python = ">=3.10"
 authors = [
   { name = "Jai Clarke-Binns" }
 ]
-keywords = ["fiction", "writing", "literary", "drafting", "tracing-paper", "macos", "byok"]
+keywords = ["fiction", "writing", "literary", "drafting", "provenance", "versioning", "offline", "macos"]
 classifiers = [
   "Development Status :: 5 - Production/Stable",
   "Environment :: MacOS X",

@@ -70,8 +70,6 @@ class DiffProfile:
     changed_word_count: int
     deleted_sentences_count: int
     moved_paragraphs_count: int
-    skip_trajectory_auditor: bool
-    skip_reason: Optional[str]
-    recommended_model_tier: Literal["SKIP", "gemini-2.5-flash", "gemini-2.5-pro"]
+    is_small_change: bool
     skeleton_summary: str
     hunks: List[DiffHunk] = field(default_factory=list)

@@ -16,7 +16,7 @@ dist/
 *.zip
 *.dmg
 
-# User BYOK API keys & local studio state (NEVER commit user secrets or local trash/backups)
+# Local environment & studio state (NEVER commit user secrets or local trash/backups)
 **/studio-config.json
 .env
 .env.*

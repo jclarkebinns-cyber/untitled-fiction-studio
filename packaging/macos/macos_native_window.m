@@ -220,8 +220,8 @@ static NSString *const kShortcutBridgeJS =
     NSMenuItem *viewMenuItem = [[NSMenuItem alloc] initWithTitle:@"View" action:nil keyEquivalent:@""];
     NSMenu *viewMenu = [[NSMenu alloc] initWithTitle:@"View"];
     [viewMenu addItemWithTitle:@"The Desk" action:@selector(viewDeskAction:) keyEquivalent:@"1"];
-    [viewMenu addItemWithTitle:@"Tracing Paper" action:@selector(viewTableAction:) keyEquivalent:@"2"];
-    [viewMenu addItemWithTitle:@"Notes & Changes" action:@selector(viewNotesAction:) keyEquivalent:@"3"];
+    [viewMenu addItemWithTitle:@"Skeleton" action:@selector(viewTableAction:) keyEquivalent:@"2"];
+    [viewMenu addItemWithTitle:@"Notes & History" action:@selector(viewNotesAction:) keyEquivalent:@"3"];
     [viewMenu addItemWithTitle:@"Cut & Seed Drawer" action:@selector(viewDrawerAction:) keyEquivalent:@"4"];
     [viewMenu addItem:[NSMenuItem separatorItem]];
     [viewMenu addItemWithTitle:@"Put on the Table" action:@selector(putOnTableAction:) keyEquivalent:@"\r"];

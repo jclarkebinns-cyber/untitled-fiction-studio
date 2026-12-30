@@ -1,4 +1,4 @@
-"""HTTP & REST API server for Untitled Fiction Studio."""
+"""Local offline HTTP & REST API server for Untitled Fiction Studio."""
 
 from __future__ import annotations
 
@@ -8,7 +8,6 @@ from pathlib import Path
 from typing import Optional
 from urllib.parse import parse_qs, urlparse
 
-from .llm_providers import BYOKRequiredError, LLMProviderError
 from .session import StudioSessionManager
 from .workspace import resolve_workspace_dir, sanitize_piece_slug
 
@@ -62,7 +61,6 @@ class StudioRequestHandler(BaseHTTPRequestHandler):
                 {
                     "ok": True,
                     "workspace_dir": str(self.manager.workspace_dir),
-                    "llm": self.manager.get_llm_status(),
                 }
             )
             return
@@ -78,7 +76,6 @@ class StudioRequestHandler(BaseHTTPRequestHandler):
                     "workspace_dir": str(self.manager.workspace_dir),
                     "pieces": pieces,
                     "piece_data": full_pieces,
-                    "llm": self.manager.get_llm_status(),
                 }
             )
             return
@@ -87,12 +84,6 @@ class StudioRequestHandler(BaseHTTPRequestHandler):
             slug = sanitize_piece_slug(qs.get("slug", ["untitled"])[0])
             version = qs.get("version", [None])[0]
             self._send_json(self.manager.get_piece_data(slug, version))
-            return
-
-        if path == "/api/lenses":
-            slug = sanitize_piece_slug(qs.get("slug", ["untitled"])[0])
-            version = qs.get("version", [None])[0]
-            self._send_json({"lenses": self.manager.get_persisted_lenses(slug, version)})
             return
 
         if path == "/api/export":
@@ -107,10 +98,6 @@ class StudioRequestHandler(BaseHTTPRequestHandler):
             self.send_header("Cache-Control", "no-store")
             self.end_headers()
             self.wfile.write(raw_bytes)
-            return
-
-        if path == "/api/llm-config":
-            self._send_json(self.manager.get_llm_status())
             return
 
         if path in ("/", "/index.html"):
@@ -222,90 +209,18 @@ class StudioRequestHandler(BaseHTTPRequestHandler):
             if path == "/api/lens":
                 slug = sanitize_piece_slug(body.get("slug", "untitled"))
                 version = body.get("version") or body.get("version_id")
-                lens_id = str(body.get("lens") or "").strip()
+                lens_id = str(body.get("lens") or "skeleton").strip()
                 text = body.get("text")
-                force_fresh = bool(body.get("force_fresh", False))
                 self._send_json(
                     self.manager.run_tracing_lens(
                         slug,
                         lens_id,
                         version_id=version,
                         text=text,
-                        force_fresh=force_fresh,
                     )
                 )
                 return
 
-            if path == "/api/lenses/bundle":
-                slug = sanitize_piece_slug(body.get("slug", "untitled"))
-                version = body.get("version") or body.get("version_id")
-                text = body.get("text")
-                force_fresh = bool(body.get("force_fresh", False))
-                self._send_json(
-                    self.manager.run_tracing_bundle(
-                        slug,
-                        version_id=version,
-                        text=text,
-                        force_fresh=force_fresh,
-                    )
-                )
-                return
-
-            if path == "/api/changes":
-                slug = sanitize_piece_slug(body.get("slug", "untitled"))
-                version = body.get("version") or body.get("version_id")
-                text = body.get("text")
-                force_fresh = bool(body.get("force_fresh", False))
-                self._send_json(
-                    self.manager.get_or_run_change_note(
-                        slug,
-                        version_id=version,
-                        text=text,
-                        force_fresh=force_fresh,
-                    )
-                )
-                return
-
-            if path == "/api/llm-config":
-                status = self.manager.update_llm_settings(
-                    provider=body.get("provider"),
-                    model=body.get("model"),
-                    api_key=body.get("api_key"),
-                    local_url=body.get("local_url"),
-                    validate=bool(body.get("validate", False)),
-                )
-                self._send_json(status)
-                return
-
-            if path == "/api/llm-models":
-                res = self.manager.list_provider_models(
-                    provider=body.get("provider"),
-                    api_key=body.get("api_key"),
-                    local_url=body.get("local_url"),
-                )
-                self._send_json(res)
-                return
-
-        except BYOKRequiredError as exc:
-            self._send_json(
-                {
-                    "error": "BYOK_REQUIRED",
-                    "message": str(exc),
-                    "llm": self.manager.get_llm_status(),
-                },
-                status=400,
-            )
-            return
-        except LLMProviderError as exc:
-            self._send_json(
-                {
-                    "error": "LLM_PROVIDER_ERROR",
-                    "message": str(exc),
-                    "llm": self.manager.get_llm_status(),
-                },
-                status=502,
-            )
-            return
         except ValueError as exc:
             self._send_json({"error": "BAD_REQUEST", "message": str(exc)}, status=400)
             return
