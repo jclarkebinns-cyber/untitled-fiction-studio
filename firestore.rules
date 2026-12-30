@@ -28,10 +28,11 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     function isAuthenticated() {
-      // Google Sign-In always sets email_verified == true.
+      // Google Sign-In only (always sets sign_in_provider == 'google.com' and email_verified == true).
       // For a private single-owner personal deployment, also add:
       //   && request.auth.token.get('email', '') == 'you@example.com'
       return request.auth != null
+        && request.auth.token.get('firebase', {}).get('sign_in_provider', '') == 'google.com'
         && request.auth.token.get('email_verified', false) == true;
     }
 
@@ -179,7 +180,7 @@ service cloud.firestore {
         );
 
       allow list: if isAuthenticated()
-        && resource.data.get('ownerId', '') == request.auth.uid;
+        && resource.data.ownerId == request.auth.uid;
 
       allow create: if isAuthenticated()
         && isValidPiece(request.resource.data)
