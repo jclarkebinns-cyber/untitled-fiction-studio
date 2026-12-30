@@ -11,6 +11,13 @@ build/
 packaging/
 tests/
 story-studio/
+.firebaserc
+firebase-applet-config.json
+firestore.personal.rules
+studio_harness/cloud_url.txt
+**/.cloud_auth.json
+**/.cloud_config.json
+**/.sync_state.json
 .next/cache/
 node_modules/.cache/
 .cache/

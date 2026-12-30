@@ -2,8 +2,8 @@
  * Browser Cloud Client for Untitled Fiction Studio.
  *
  * Loaded dynamically ONLY when the studio is running in Cloud Mode (e.g. Cloud Run).
- * Uses Firebase Auth (Google Sign-In + Email/Password) and Firestore Enterprise with
- * real-time `onSnapshot` listeners and offline local cache.
+ * Uses Google Sign-In ONLY and Firestore Enterprise with memory-only caching (zero
+ * manuscript prose written to browser disk/IndexedDB on shared or work computers).
  */
 
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js';
@@ -11,16 +11,13 @@ import {
   getAuth,
   GoogleAuthProvider,
   signInWithPopup,
-  signInWithEmailAndPassword,
-  createUserWithEmailAndPassword,
   signOut,
   onAuthStateChanged,
 } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js';
 import {
   initializeFirestore,
   getFirestore,
-  persistentLocalCache,
-  persistentMultipleTabManager,
+  memoryLocalCache,
   collection,
   doc,
   query,
@@ -41,14 +38,14 @@ export const OperationType = Object.freeze({
 
 function normalizeVersionId(raw) {
   const s = String(raw || 'v001').trim().toLowerCase();
-  const m = s.match(/^v?0*(\d+)$/);
+  const m = s.match(/^v?0*([1-9]\d{0,5})$/);
   if (m) return `v${String(parseInt(m[1], 10)).padStart(3, '0')}`;
   return 'v001';
 }
 
 function formatVersionLabel(raw) {
-  const m = String(raw || 'v1').trim().toLowerCase().match(/^v?0*(\d+)$/);
-  return m ? `v${parseInt(m[1], 10)}` : String(raw || 'v1').toLowerCase();
+  const m = String(raw || 'v1').trim().toLowerCase().match(/^v?0*([1-9]\d{0,5})$/);
+  return m ? `v${parseInt(m[1], 10)}` : 'v1';
 }
 
 function slugifyTitle(title) {
@@ -69,16 +66,23 @@ function sanitizeSlug(slug) {
   return (s || 'untitled').slice(0, 100);
 }
 
-function isValidLocalCallback(rawUrl) {
-  if (!rawUrl) return false;
+function parseValidLocalCallback(rawUrl) {
+  if (!rawUrl) return null;
   try {
     const parsed = new URL(rawUrl);
-    if (parsed.protocol !== 'http:') return false;
-    if (parsed.hostname !== 'localhost' && parsed.hostname !== '127.0.0.1') return false;
-    if (parsed.pathname !== '/api/sync/auth-callback') return false;
-    return true;
+    if (parsed.protocol !== 'http:') return null;
+    if (parsed.username || parsed.password || parsed.search || parsed.hash) return null;
+    if (parsed.hostname !== 'localhost' && parsed.hostname !== '127.0.0.1') return null;
+    if (parsed.pathname !== '/api/sync/auth-callback') return null;
+    const port = Number(parsed.port);
+    if (!Number.isInteger(port) || port < 8765 || port > 8799) return null;
+    return {
+      url: `http://${parsed.hostname}:${port}/api/sync/auth-callback`,
+      origin: `http://${parsed.hostname}:${port}`,
+      port,
+    };
   } catch (_) {
-    return false;
+    return null;
   }
 }
 
@@ -87,13 +91,10 @@ export function createCloudStudioClient(firebaseConfig, callbacks = {}) {
   const auth = getAuth(app);
   const dbId = firebaseConfig.firestoreDatabaseId || '(default)';
 
+  // Memory-only cache: zero manuscript text is persisted to Chrome's IndexedDB on shared/work machines
   let db;
   try {
-    db = initializeFirestore(
-      app,
-      { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) },
-      dbId
-    );
+    db = initializeFirestore(app, { localCache: memoryLocalCache() }, dbId);
   } catch (_) {
     db = getFirestore(app, dbId);
   }
@@ -110,10 +111,19 @@ export function createCloudStudioClient(firebaseConfig, callbacks = {}) {
   });
 
   const urlParams = new URLSearchParams(window.location.search);
-  const desktopCallback = urlParams.get('desktop_callback') || '';
-  const desktopState = urlParams.get('state') || '';
-  const hasDesktopHandoff = isValidLocalCallback(desktopCallback) && Boolean(desktopState);
-  let desktopHandoffSent = false;
+  const parsedCallback = parseValidLocalCallback(urlParams.get('desktop_callback') || '');
+  const rawState = String(urlParams.get('state') || '').trim();
+  let pendingHandoff =
+    parsedCallback && /^[A-Za-z0-9_-]{16,128}$/.test(rawState)
+      ? { ...parsedCallback, state: rawState }
+      : null;
+
+  // Immediately strip desktop_callback & state from the URL bar so the nonce never lingers in browser history
+  if (urlParams.has('desktop_callback') || urlParams.has('state')) {
+    try {
+      window.history.replaceState({}, document.title, window.location.pathname);
+    } catch (_) {}
+  }
 
   function emitStatus(patch) {
     if (typeof callbacks.onStatusChange === 'function') {
@@ -122,27 +132,10 @@ export function createCloudStudioClient(firebaseConfig, callbacks = {}) {
   }
 
   function handleFirestoreError(error, operationType, path) {
-    const u = auth.currentUser;
-    const errInfo = {
-      error: error instanceof Error ? error.message : String(error),
-      operationType,
-      path,
-      authInfo: {
-        userId: u ? u.uid : null,
-        email: u ? u.email : null,
-        emailVerified: u ? u.emailVerified : null,
-        isAnonymous: u ? u.isAnonymous : null,
-        tenantId: u ? u.tenantId : null,
-        providerInfo:
-          u && Array.isArray(u.providerData)
-            ? u.providerData.map(p => ({ providerId: p.providerId, email: p.email }))
-            : [],
-      },
-    };
-    const serialized = JSON.stringify(errInfo);
-    console.error('Firestore Error: ', serialized);
-    emitStatus({ state: 'error', last_error: errInfo.error });
-    throw new Error(serialized);
+    const safeMsg = error instanceof Error ? error.message : String(error);
+    console.error(`Firestore ${operationType} failed on ${path}:`, safeMsg);
+    emitStatus({ state: 'error', last_error: safeMsg });
+    throw new Error(safeMsg);
   }
 
   function docToStudioPiece(docData, requestedVersion = null) {
@@ -217,14 +210,15 @@ export function createCloudStudioClient(firebaseConfig, callbacks = {}) {
 
   async function writePieceDoc(slug, data, opType = OperationType.WRITE) {
     if (!currentUser) {
-      throw new Error('Please sign in to save your drafts to the cloud.');
+      throw new Error('Please sign in with Google to save your drafts to the cloud.');
     }
     const cleanSlug = sanitizeSlug(slug);
     const docId = `${currentUser.uid}__${cleanSlug}`;
     const docPath = `pieces/${docId}`;
-    const now = Date.now();
+    const now = Math.floor(Date.now());
     const prevDoc = remoteDocs.get(cleanSlug);
-    const createdAt = Math.max(1, Number((prevDoc && prevDoc.createdAt) || data.createdAt) || now);
+    const rawCreated = Math.floor(Number((prevDoc && prevDoc.createdAt) || data.createdAt) || now);
+    const createdAt = Math.max(1, Number.isFinite(rawCreated) ? rawCreated : now);
     const updatedAt = Math.max(now, createdAt);
 
     const versionTexts = {};
@@ -245,17 +239,17 @@ export function createCloudStudioClient(firebaseConfig, callbacks = {}) {
     }
 
     const seeds = Array.isArray(data.seeds)
-      ? data.seeds.slice(0, 500).map(s => ({
-          id: String(s.id || `item-${now}`),
-          text: String(s.text || '').trim(),
-          tag: String(s.tag || 'seed'),
-          origin: String(s.origin || 'desk note'),
-          version_id: String(s.version_id || 'v1'),
+      ? data.seeds.slice(0, 500).map((s, idx) => ({
+          id: (String(s.id || `item-${now}-${idx + 1}`).trim() || `item-${now}-${idx + 1}`).slice(0, 128),
+          text: String(s.text || '').trim().slice(0, 5000),
+          tag: (String(s.tag || 'seed').trim() || 'seed').slice(0, 32),
+          origin: (String(s.origin || 'desk note').trim() || 'desk note').slice(0, 120),
+          version_id: formatVersionLabel(s.version_id || 'v1').slice(0, 16),
         }))
       : [];
 
     const deletedSeedIds = Array.isArray(data.deletedSeedIds)
-      ? Array.from(new Set(data.deletedSeedIds.map(String))).slice(-500)
+      ? Array.from(new Set(data.deletedSeedIds.map(x => String(x).trim().slice(0, 128)).filter(Boolean))).slice(-500)
       : [];
 
     const payload = {
@@ -289,47 +283,55 @@ export function createCloudStudioClient(firebaseConfig, callbacks = {}) {
     }
   }
 
-  async function completeDesktopHandoffIfRequested(user) {
-    if (!hasDesktopHandoff || desktopHandoffSent || !user) return;
-    desktopHandoffSent = true;
+  async function confirmDesktopHandoff() {
+    if (!pendingHandoff || !currentUser) {
+      return { ok: false, message: 'No pending MacBook link request or not signed in.' };
+    }
+    const target = pendingHandoff;
+    pendingHandoff = null;
     try {
-      const idToken = await user.getIdToken(true);
-      const refreshToken = user.refreshToken || '';
-      const res = await fetch(desktopCallback, {
+      const idToken = await currentUser.getIdToken(true);
+      const refreshToken = currentUser.refreshToken || '';
+      const res = await fetch(target.url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          state: desktopState,
-          uid: user.uid,
-          email: user.email || '',
+          state: target.state,
           idToken,
           refreshToken,
         }),
       });
       if (res.ok) {
+        const result = { ok: true, email: currentUser.email || '' };
         if (typeof callbacks.onDesktopHandoffResult === 'function') {
-          callbacks.onDesktopHandoffResult({ ok: true, email: user.email || '' });
+          callbacks.onDesktopHandoffResult(result);
         }
-        try {
-          window.history.replaceState({}, document.title, window.location.pathname);
-        } catch (_) {}
-      } else {
-        const errData = await res.json().catch(() => ({}));
-        if (typeof callbacks.onDesktopHandoffResult === 'function') {
-          callbacks.onDesktopHandoffResult({
-            ok: false,
-            message: errData.message || 'Could not hand credentials back to the MacBook app.',
-          });
-        }
+        return result;
       }
-    } catch (_) {
+      const errData = await res.json().catch(() => ({}));
+      const fail = {
+        ok: false,
+        message: errData.message || 'Could not hand credentials back to the MacBook app.',
+      };
       if (typeof callbacks.onDesktopHandoffResult === 'function') {
-        callbacks.onDesktopHandoffResult({
-          ok: false,
-          message: 'Could not reach the local MacBook app. Make sure Untitled Fiction Studio is open on your Mac.',
-        });
+        callbacks.onDesktopHandoffResult(fail);
       }
+      return fail;
+    } catch (_) {
+      const fail = {
+        ok: false,
+        message: 'Could not reach the local MacBook app. Make sure Untitled Fiction Studio is open on your Mac.',
+      };
+      if (typeof callbacks.onDesktopHandoffResult === 'function') {
+        callbacks.onDesktopHandoffResult(fail);
+      }
+      return fail;
     }
+  }
+
+  function cancelDesktopHandoff() {
+    pendingHandoff = null;
+    emitStatus({ desktop_handoff: false, desktop_handoff_port: null });
   }
 
   function attachRealtimeListener(user) {
@@ -378,7 +380,7 @@ export function createCloudStudioClient(firebaseConfig, callbacks = {}) {
           signed_in: true,
           email: user.email || '',
           uid: user.uid,
-          state: snapshot.metadata.fromCache && !navigator.onLine ? 'offline' : 'synced',
+          state: !navigator.onLine ? 'offline' : 'synced',
           last_synced_at: new Date().toISOString(),
           last_error: '',
         });
@@ -408,13 +410,16 @@ export function createCloudStudioClient(firebaseConfig, callbacks = {}) {
         unsubscribePieces = null;
       }
       remoteDocs.clear();
+      localDeletedVersions.clear();
+      lastDeletedPieceSlug = null;
       emitStatus({
         signed_in: false,
         email: '',
         uid: '',
         state: 'signed_out',
         last_error: '',
-        desktop_handoff: hasDesktopHandoff,
+        desktop_handoff: Boolean(pendingHandoff),
+        desktop_handoff_port: pendingHandoff ? pendingHandoff.port : null,
       });
       return;
     }
@@ -425,20 +430,28 @@ export function createCloudStudioClient(firebaseConfig, callbacks = {}) {
       uid: user.uid,
       state: 'syncing',
       last_error: '',
-      desktop_handoff: hasDesktopHandoff,
+      desktop_handoff: Boolean(pendingHandoff),
+      desktop_handoff_port: pendingHandoff ? pendingHandoff.port : null,
     });
 
-    // Optional connectivity check on authenticated path per Firebase reference
     try {
       await getDocFromServer(doc(db, 'pieces', `${user.uid}__untitled`));
     } catch (err) {
       if (err && String(err.message || '').includes('the client is offline')) {
-        console.warn('Firestore client appears offline; using local cache until reconnected.');
+        console.warn('Firestore client appears offline.');
       }
     }
 
     attachRealtimeListener(user);
-    await completeDesktopHandoffIfRequested(user);
+
+    // Never auto-send tokens on page load: require explicit user confirmation click in the UI
+    if (pendingHandoff && typeof callbacks.onDesktopHandoffPending === 'function') {
+      callbacks.onDesktopHandoffPending({
+        origin: pendingHandoff.origin,
+        port: pendingHandoff.port,
+        email: user.email || '',
+      });
+    }
   });
 
   window.addEventListener('online', () => {
@@ -478,32 +491,15 @@ export function createCloudStudioClient(firebaseConfig, callbacks = {}) {
     }
   }
 
-  async function signInWithEmail(email, password, createAccount = false) {
-    const cleanEmail = String(email || '').trim();
-    if (!cleanEmail || !password) {
-      return { ok: false, message: 'Enter both email and password.' };
-    }
-    try {
-      const fn = createAccount ? createUserWithEmailAndPassword : signInWithEmailAndPassword;
-      const result = await fn(auth, cleanEmail, password);
-      return { ok: true, user: result.user };
-    } catch (err) {
-      const code = (err && err.code) || '';
-      let msg = (err && err.message) || 'Sign-in failed.';
-      if (code === 'auth/operation-not-allowed') {
-        msg = 'Email/Password sign-in needs to be enabled once in Firebase Console → Authentication → Sign-in method (Google Sign-In works right now).';
-      } else if (code === 'auth/invalid-credential' || code === 'auth/wrong-password' || code === 'auth/user-not-found') {
-        msg = 'Incorrect email or password.';
-      } else if (code === 'auth/email-already-in-use') {
-        msg = 'An account with this email already exists — try Sign In instead.';
-      } else if (code === 'auth/weak-password') {
-        msg = 'Password should be at least 6 characters.';
-      }
-      return { ok: false, code, message: msg };
-    }
-  }
-
   async function signOutUser() {
+    if (unsubscribePieces) {
+      unsubscribePieces();
+      unsubscribePieces = null;
+    }
+    remoteDocs.clear();
+    localDeletedVersions.clear();
+    lastDeletedPieceSlug = null;
+    pendingHandoff = null;
     await signOut(auth);
   }
 
@@ -800,10 +796,13 @@ export function createCloudStudioClient(firebaseConfig, callbacks = {}) {
 
   return {
     getUser: () => currentUser,
-    hasDesktopHandoff: () => hasDesktopHandoff,
+    hasDesktopHandoff: () => Boolean(pendingHandoff),
+    getPendingDesktopHandoff: () =>
+      pendingHandoff ? { origin: pendingHandoff.origin, port: pendingHandoff.port } : null,
+    confirmDesktopHandoff,
+    cancelDesktopHandoff,
     authReady,
     signInWithGoogle,
-    signInWithEmail,
     signOut: signOutUser,
     handleApiGet,
     handleApiPost,

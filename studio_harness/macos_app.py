@@ -77,7 +77,7 @@ def is_studio_running_on_port(port: int, host: str = "127.0.0.1") -> bool:
         with urllib.request.urlopen(url, timeout=0.6) as resp:
             if resp.status == 200:
                 data = json.loads(resp.read().decode("utf-8"))
-                return bool(data.get("ok"))
+                return bool(data.get("ok")) and data.get("app") == "untitled-fiction-studio"
     except Exception:
         return False
     return False
@@ -106,13 +106,19 @@ def prepare_macos_workspace(custom_dir: Optional[str] = None) -> Path:
 
 
 def _find_or_compile_native_cocoa_binary() -> Optional[Path]:
-    """Locates or compiles `macos_native_window.m` on macOS if Xcode CLT is installed."""
+    """Locates the precompiled bundle binary or compiles `macos_native_window.m` on macOS if Xcode CLT is installed."""
     if sys.platform != "darwin":
         return None
 
+    # Prefer the precompiled signed binary inside the .app bundle (Contents/MacOS/UntitledFictionStudioNative)
+    env_res = os.environ.get("STUDIO_RESOURCES_DIR")
+    if env_res:
+        bundled_bin = Path(env_res).resolve().parent / "MacOS" / "UntitledFictionStudioNative"
+        if bundled_bin.is_file() and os.access(bundled_bin, os.X_OK):
+            return bundled_bin
+
     # Locate bundled Objective-C source
     candidates = []
-    env_res = os.environ.get("STUDIO_RESOURCES_DIR")
     if env_res:
         candidates.append(Path(env_res) / "macos_native_window.m")
     pkg_root = Path(__file__).resolve().parent.parent

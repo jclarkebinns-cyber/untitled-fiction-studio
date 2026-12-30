@@ -163,12 +163,17 @@ class TestProfilerAndStudio(unittest.TestCase):
         th = threading.Thread(target=server.serve_forever, daemon=True)
         th.start()
         try:
+            token = server.studio_token
+            auth_hdr = {"X-Studio-Token": token}
+
             with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/health", timeout=5) as r:
                 health = json.loads(r.read().decode("utf-8"))
             self.assertTrue(health["ok"])
+            self.assertEqual(health["app"], "untitled-fiction-studio")
             self.assertNotIn("llm", health)
 
-            with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/bootstrap", timeout=5) as r:
+            req_boot = urllib.request.Request(f"http://127.0.0.1:{port}/api/bootstrap", headers=auth_hdr)
+            with urllib.request.urlopen(req_boot, timeout=5) as r:
                 boot = json.loads(r.read().decode("utf-8"))
             self.assertIn("pieces", boot)
             self.assertNotIn("llm", boot)
@@ -177,7 +182,7 @@ class TestProfilerAndStudio(unittest.TestCase):
             req = urllib.request.Request(
                 f"http://127.0.0.1:{port}/api/lens",
                 data=json.dumps({"slug": "untitled", "lens": "skeleton", "text": SAMPLE_DIALOGUE}).encode("utf-8"),
-                headers={"Content-Type": "application/json"},
+                headers={"Content-Type": "application/json", **auth_hdr},
                 method="POST",
             )
             with urllib.request.urlopen(req, timeout=5) as r:
@@ -187,14 +192,17 @@ class TestProfilerAndStudio(unittest.TestCase):
             # Removed AI endpoints return 404
             for removed_get in ("/api/llm-config", "/api/lenses"):
                 with self.assertRaises(urllib.error.HTTPError) as ctx:
-                    urllib.request.urlopen(f"http://127.0.0.1:{port}{removed_get}", timeout=5)
+                    urllib.request.urlopen(
+                        urllib.request.Request(f"http://127.0.0.1:{port}{removed_get}", headers=auth_hdr),
+                        timeout=5,
+                    )
                 self.assertEqual(ctx.exception.code, 404)
 
             for removed_post in ("/api/llm-config", "/api/llm-models", "/api/lenses/bundle", "/api/changes"):
                 req_rm = urllib.request.Request(
                     f"http://127.0.0.1:{port}{removed_post}",
                     data=b"{}",
-                    headers={"Content-Type": "application/json"},
+                    headers={"Content-Type": "application/json", **auth_hdr},
                     method="POST",
                 )
                 with self.assertRaises(urllib.error.HTTPError) as ctx:

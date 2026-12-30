@@ -13,7 +13,9 @@ a = Analysis(
     binaries=[],
     datas=[
         (str(ROOT_DIR / "studio_harness" / "static"), "studio_harness/static"),
-        (str(ROOT_DIR / "story-studio"), "story-studio-seed"),
+        (str(ROOT_DIR / "story-studio" / "pieces" / "untitled" / "draft.md"), "story-studio-seed/pieces/untitled"),
+        (str(ROOT_DIR / "story-studio" / "pieces" / "untitled" / "seeds.json"), "story-studio-seed/pieces/untitled"),
+        (str(ROOT_DIR / "story-studio" / "pieces" / "untitled" / "versions" / "v001.md"), "story-studio-seed/pieces/untitled/versions"),
         (str(ROOT_DIR / "packaging" / "macos" / "macos_native_window.m"), "."),
     ],
     hiddenimports=[
@@ -23,6 +25,7 @@ a = Analysis(
         "studio_harness.profiler",
         "studio_harness.tracing_lenses",
         "studio_harness.session",
+        "studio_harness.cloud_sync",
         "studio_harness.server",
         "studio_harness.macos_app",
     ],

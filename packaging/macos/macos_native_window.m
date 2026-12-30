@@ -246,6 +246,45 @@ static NSString *const kShortcutBridgeJS =
     [NSApp setWindowsMenu:windowMenu];
 }
 
+// WKNavigationDelegate: Strictly confine WKWebView to the local studio origin.
+// Any external https:// link opens in the user's system browser; all other schemes are blocked.
+- (void)webView:(WKWebView *)webView
+decidePolicyForNavigationAction:(WKNavigationAction *)navigationAction
+decisionHandler:(void (^)(WKNavigationActionPolicy))decisionHandler {
+    NSURL *reqURL = navigationAction.request.URL;
+    NSURL *allowedURL = [NSURL URLWithString:self.targetURL ?: @"http://127.0.0.1:8765"];
+    NSString *scheme = reqURL.scheme.lowercaseString;
+    NSString *host = reqURL.host.lowercaseString;
+    NSNumber *port = reqURL.port;
+    NSNumber *allowedPort = allowedURL.port;
+
+    BOOL isLocalStudio = [scheme isEqualToString:@"http"]
+        && ([host isEqualToString:@"127.0.0.1"] || [host isEqualToString:@"localhost"])
+        && ((port == nil && allowedPort == nil) || (port != nil && allowedPort != nil && [port isEqualToNumber:allowedPort]));
+
+    if (isLocalStudio || [scheme isEqualToString:@"blob"] || [scheme isEqualToString:@"about"]) {
+        decisionHandler(WKNavigationActionPolicyAllow);
+        return;
+    }
+
+    if ([scheme isEqualToString:@"https"] && navigationAction.navigationType == WKNavigationTypeLinkActivated) {
+        [[NSWorkspace sharedWorkspace] openURL:reqURL];
+    }
+    decisionHandler(WKNavigationActionPolicyCancel);
+}
+
+// WKUIDelegate: Route target="_blank" external https:// links to the system browser safely
+- (WKWebView *)webView:(WKWebView *)webView
+createWebViewWithConfiguration:(WKWebViewConfiguration *)configuration
+   forNavigationAction:(WKNavigationAction *)navigationAction
+        windowFeatures:(WKWindowFeatures *)windowFeatures {
+    NSURL *reqURL = navigationAction.request.URL;
+    if (reqURL && [reqURL.scheme.lowercaseString isEqualToString:@"https"]) {
+        [[NSWorkspace sharedWorkspace] openURL:reqURL];
+    }
+    return nil;
+}
+
 // WKUIDelegate: Handle JS alert() and confirm() with native macOS sheets
 - (void)webView:(WKWebView *)webView
 runJavaScriptAlertPanelWithMessage:(NSString *)message

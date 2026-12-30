@@ -16,9 +16,13 @@ APP_NAME="Untitled Fiction Studio.app"
 APP_BUNDLE="${DIST_DIR}/${APP_NAME}"
 
 MODE="portable"
-if [[ "${1:-}" == "--freeze" ]]; then
-  MODE="freeze"
-fi
+BUNDLE_PERSONAL_CLOUD=0
+for arg in "$@"; do
+  case "${arg}" in
+    --freeze) MODE="freeze" ;;
+    --bundle-personal-cloud) BUNDLE_PERSONAL_CLOUD=1 ;;
+  esac
+done
 
 echo "==> Building ${APP_NAME} (mode: ${MODE})..."
 rm -rf "${APP_BUNDLE}"
@@ -48,14 +52,19 @@ cp "${SCRIPT_DIR}/macos_native_window.m" "${RESOURCES_DIR}/macos_native_window.m
 # 2. Generate AppIcon.icns
 python3 "${SCRIPT_DIR}/generate_icns.py" "${RESOURCES_DIR}/AppIcon.icns"
 
-# 3. Bundle studio_harness package and canonical story-studio-seed workspace
+# 3. Bundle studio_harness package (strip caches and personal cloud configs unless explicitly opted in)
 cp -r "${ROOT_DIR}/studio_harness" "${RESOURCES_DIR}/studio_harness"
 rm -rf "${RESOURCES_DIR}/studio_harness/__pycache__"
+if [[ "${BUNDLE_PERSONAL_CLOUD}" != "1" ]]; then
+  rm -f "${RESOURCES_DIR}/studio_harness/firebase_config.json" "${RESOURCES_DIR}/studio_harness/cloud_url.txt"
+fi
 
-cp -r "${ROOT_DIR}/story-studio" "${RESOURCES_DIR}/story-studio-seed"
-rm -rf "${RESOURCES_DIR}/story-studio-seed/pieces/"*/.trash
-rm -rf "${RESOURCES_DIR}/story-studio-seed/backups"
-rm -f "${RESOURCES_DIR}/story-studio-seed/studio-config.json" "${RESOURCES_DIR}/story-studio-seed/.env"*
+# Build a guaranteed-clean empty starter seed (never copies live drafts, backups, .trash, or auth tokens)
+SEED_UNTITLED="${RESOURCES_DIR}/story-studio-seed/pieces/untitled"
+mkdir -p "${SEED_UNTITLED}/versions"
+: > "${SEED_UNTITLED}/draft.md"
+: > "${SEED_UNTITLED}/versions/v001.md"
+printf '[]\n' > "${SEED_UNTITLED}/seeds.json"
 
 # 4. If building directly on macOS with clang, precompile native Cocoa binary into Contents/MacOS
 if [[ "$(uname -s)" == "Darwin" ]] && /usr/bin/xcode-select -p >/dev/null 2>&1 && [[ -x "/usr/bin/clang" ]]; then

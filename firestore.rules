@@ -5,30 +5,34 @@ rules_version = '2';
 //   ownerId: string (required, immutable, == request.auth.uid, size 1..128)
 //   slug: string (required, immutable, ^[a-z0-9_-]{1,100}$)
 //   title: string (required, size 1..200)
-//   versions: list of unique version ID strings (required, size 1..100)
+//   versions: list of unique version ID strings (required, size 1..100, boundary elements validated)
 //   latestVersion: string (required, ^v[0-9]{3,6}$, must be in versions)
-//   versionTexts: map of versionId -> draft text (required, keys match versions, latestVersion string size <= 500000)
-//   versionNotes: map of versionId -> notes text (required, keys subset of versions, latestVersion string size <= 100000 when present)
-//   seeds: list of Cut & Seed Drawer maps (required, size 0..500)
-//   deletedSeedIds: list of deleted seed ID strings (required, size 0..500)
+//   versionTexts: map of versionId -> draft text (required, keys match versions, boundary/latest string size <= 500000)
+//   versionNotes: map of versionId -> notes text (required, keys subset of versions, boundary/latest string size <= 100000)
+//   seeds: list of Cut & Seed Drawer maps (required, size 0..500, boundary elements validated via isValidSeed)
+//   deletedSeedIds: list of deleted seed ID strings (required, size 0..500, boundary elements string size 1..128)
 //   deleted: bool (required)
-//   createdAt: number (required, immutable, > 0)
-//   updatedAt: number (required, >= createdAt)
+//   createdAt: int (required, immutable, > 0)
+//   updatedAt: int (required, >= createdAt)
 //   updatedBy: string (required, 'web' or 'macos')
 //
 // Access Matrix:
 // Collection pieces ->
-//   get: owner only (existing doc ownerId == uid, or non-existent doc with pieceId prefixed by uid + '__')
-//   list: owner only (isAuthenticated() && resource.data.ownerId == request.auth.uid)
-//   create: owner only (isValidPiece, ownerId == uid, pieceId == uid + '__' + slug)
-//   update: owner only (resource.data.ownerId == uid, immutable ownerId/slug/createdAt, isValidPiece)
-//   delete: owner only (resource.data.ownerId == request.auth.uid)
+//   get: verified authenticated owner only (existing doc ownerId == uid, or non-existent doc prefixed by uid + '__')
+//   list: verified authenticated owner only (isAuthenticated() && resource.data.ownerId == request.auth.uid)
+//   create: verified authenticated owner only (isValidPiece, ownerId == uid, pieceId == uid + '__' + slug)
+//   update: verified authenticated owner only (resource.data.ownerId == uid, immutable ownerId/slug/createdAt, isValidPiece)
+//   delete: verified authenticated owner only (resource.data.ownerId == request.auth.uid)
 // All other paths -> denied by default.
 
 service cloud.firestore {
   match /databases/{database}/documents {
     function isAuthenticated() {
-      return request.auth != null;
+      // Google Sign-In always sets email_verified == true.
+      // For a private single-owner personal deployment, also add:
+      //   && request.auth.token.get('email', '') == 'you@example.com'
+      return request.auth != null
+        && request.auth.token.get('email_verified', false) == true;
     }
 
     function hasRequiredFields(data, fields) {
@@ -55,6 +59,40 @@ service cloud.firestore {
         && vid.size() >= 4
         && vid.size() <= 16
         && vid.matches("^v[0-9]{3,6}$");
+    }
+
+    function isValidVersionEntry(data, vid) {
+      return isValidVersionId(vid)
+        && data.versionTexts[vid] is string
+        && data.versionTexts[vid].size() <= 500000
+        && (!(vid in data.versionNotes)
+            || (data.versionNotes[vid] is string
+                && data.versionNotes[vid].size() <= 100000));
+    }
+
+    function isValidSeed(item) {
+      return item is map
+        && hasRequiredFields(item, ['id', 'text', 'tag', 'origin', 'version_id'])
+        && hasOnlyAllowedFields(item, ['id', 'text', 'tag', 'origin', 'version_id'])
+        && item.id is string
+        && item.id.size() >= 1
+        && item.id.size() <= 128
+        && item.text is string
+        && item.text.size() <= 5000
+        && item.tag is string
+        && item.tag.size() >= 1
+        && item.tag.size() <= 32
+        && item.origin is string
+        && item.origin.size() <= 120
+        && item.version_id is string
+        && item.version_id.size() >= 1
+        && item.version_id.size() <= 16;
+    }
+
+    function isValidDeletedSeedId(sid) {
+      return sid is string
+        && sid.size() >= 1
+        && sid.size() <= 128;
     }
 
     function isValidPiece(data) {
@@ -106,22 +144,26 @@ service cloud.firestore {
         && data.versionTexts.keys().size() <= 100
         && data.versionTexts.keys().hasAll(data.versions)
         && data.versionTexts.keys().hasOnly(data.versions)
-        && data.versionTexts[data.latestVersion] is string
-        && data.versionTexts[data.latestVersion].size() <= 500000
         && data.versionNotes is map
         && data.versionNotes.keys().size() <= 100
         && data.versionNotes.keys().hasOnly(data.versions)
-        && (!(data.latestVersion in data.versionNotes)
-            || (data.versionNotes[data.latestVersion] is string
-                && data.versionNotes[data.latestVersion].size() <= 100000))
+        && isValidVersionEntry(data, data.latestVersion)
+        && isValidVersionEntry(data, data.versions[0])
+        && isValidVersionEntry(data, data.versions[data.versions.size() - 1])
         && data.seeds is list
         && data.seeds.size() <= 500
+        && (data.seeds.size() == 0
+            || (isValidSeed(data.seeds[0])
+                && isValidSeed(data.seeds[data.seeds.size() - 1])))
         && data.deletedSeedIds is list
         && data.deletedSeedIds.size() <= 500
+        && (data.deletedSeedIds.size() == 0
+            || (isValidDeletedSeedId(data.deletedSeedIds[0])
+                && isValidDeletedSeedId(data.deletedSeedIds[data.deletedSeedIds.size() - 1])))
         && data.deleted is bool
-        && data.createdAt is number
+        && data.createdAt is int
         && data.createdAt > 0
-        && data.updatedAt is number
+        && data.updatedAt is int
         && data.updatedAt >= data.createdAt
         && data.updatedBy is string
         && (data.updatedBy == 'web' || data.updatedBy == 'macos');
@@ -130,14 +172,14 @@ service cloud.firestore {
     match /pieces/{pieceId} {
       allow get: if isAuthenticated()
         && (
-          (resource != null && resource.data.ownerId == request.auth.uid)
+          (resource != null && resource.data.get('ownerId', '') == request.auth.uid)
           || (resource == null
               && pieceId.size() > request.auth.uid.size() + 2
               && pieceId[0:request.auth.uid.size() + 2] == request.auth.uid + '__')
         );
 
       allow list: if isAuthenticated()
-        && resource.data.ownerId == request.auth.uid;
+        && resource.data.get('ownerId', '') == request.auth.uid;
 
       allow create: if isAuthenticated()
         && isValidPiece(request.resource.data)
@@ -145,12 +187,12 @@ service cloud.firestore {
         && pieceId == request.auth.uid + '__' + request.resource.data.slug;
 
       allow update: if isAuthenticated()
-        && resource.data.ownerId == request.auth.uid
+        && resource.data.get('ownerId', '') == request.auth.uid
         && areImmutableFieldsUnchanged(['ownerId', 'slug', 'createdAt'])
         && isValidPiece(request.resource.data);
 
       allow delete: if isAuthenticated()
-        && resource.data.ownerId == request.auth.uid;
+        && resource.data.get('ownerId', '') == request.auth.uid;
     }
 
     match /{document=**} {

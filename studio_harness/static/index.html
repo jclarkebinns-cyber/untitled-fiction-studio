@@ -1027,8 +1027,8 @@
     .cloud-sheet {
       width: 100%;
       max-width: 390px;
-      background: var(--bg);
-      border: 1px solid var(--line-2);
+      background: var(--ground);
+      border: 1px solid var(--rule-strong);
       padding: 26px 26px 22px;
       box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
       display: flex;
@@ -1042,10 +1042,10 @@
       gap: 12px;
     }
     .cloud-sheet-title {
-      font-family: var(--serif);
+      font-family: var(--font-prose);
       font-weight: 300;
       font-size: 20px;
-      letter-spacing: 0.01em;
+      letter-spacing: -0.02em;
       color: var(--ink);
       margin: 0;
     }
@@ -1070,22 +1070,6 @@
       background: rgba(var(--metal), 0.14);
       border-color: rgb(var(--metal));
     }
-    .cloud-divider {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      font-size: 10px;
-      letter-spacing: 0.1em;
-      text-transform: uppercase;
-      color: var(--ink-4);
-    }
-    .cloud-divider::before,
-    .cloud-divider::after {
-      content: '';
-      flex: 1;
-      height: 1px;
-      background: var(--line);
-    }
     .cloud-form {
       display: flex;
       flex-direction: column;
@@ -1094,7 +1078,7 @@
     .cloud-input {
       width: 100%;
       padding: 9px 10px;
-      border: 1px solid var(--line-2);
+      border: 1px solid var(--rule-strong);
       background: transparent;
       color: var(--ink);
       font-size: 12px;
@@ -1112,7 +1096,7 @@
     }
     .cloud-btn-secondary {
       padding: 7px 12px;
-      border: 1px solid var(--line-2);
+      border: 1px solid var(--rule-strong);
       color: var(--ink-2);
       font-size: 11px;
       letter-spacing: 0.03em;
@@ -1144,7 +1128,7 @@
       font-size: 11.5px;
       color: var(--ink-3);
       padding-top: 6px;
-      border-top: 1px solid var(--line);
+      border-top: 1px solid var(--rule);
     }
 
     @media (max-width: 960px) {
@@ -1326,42 +1310,42 @@
       <button type="button" class="ambient-btn" id="btnToggleSurface" title="Switch theme" aria-label="Switch theme">☾ dark</button>
     </div>
 
-    <!-- Quiet Cloud Sync & Sign-In Sheet -->
+    <!-- Quiet Cloud Sync & Sign-In Sheet (Google Sign-In Only) -->
     <div class="cloud-backdrop" id="cloudModal" role="dialog" aria-modal="true" aria-labelledby="cloudModalTitle">
       <div class="cloud-sheet">
         <div class="cloud-sheet-head">
           <h2 class="cloud-sheet-title" id="cloudModalTitle">cloud studio</h2>
           <button type="button" class="nav-btn" id="btnCloseCloudModal" aria-label="Close cloud panel">×</button>
         </div>
-        <p class="cloud-sheet-sub" id="cloudModalSub">Sign in to keep your drafts, versions, notes, and drawer synchronized between Chrome and your MacBook.</p>
+        <p class="cloud-sheet-sub" id="cloudModalSub">Sign in with Google to sync your drafts between Chrome and your offline-first MacBook app. Browser sessions stay memory-only so nothing is cached to disk on shared machines.</p>
 
         <div class="cloud-msg" id="cloudMsg" role="status"></div>
 
         <!-- Bring-Your-Own-Firebase setup view (local app when unconfigured) -->
         <form class="cloud-form" id="cloudSetupView" style="display:none;">
           <textarea class="cloud-input" id="cloudConfigJsonInput" rows="5" placeholder='Paste your Firebase Web App config JSON ({"apiKey": "...", "projectId": "...", "firestoreDatabaseId": "untitled-fiction-studio-db"})' style="font-family:var(--mono, monospace);font-size:11px;resize:vertical;"></textarea>
-          <input type="url" class="cloud-input" id="cloudUrlInput" placeholder="Hosted studio URL (optional, e.g. https://my-studio.cloud.run)" autocomplete="off" />
+          <input type="url" class="cloud-input" id="cloudUrlInput" placeholder="Hosted studio HTTPS URL (e.g. https://my-studio.cloud.run)" autocomplete="off" required />
           <div class="cloud-form-row">
             <button type="submit" class="cloud-btn-secondary" style="color:var(--ink)">save firebase config</button>
             <button type="button" class="nav-btn" id="btnCancelCloudSetup" style="display:none">cancel</button>
           </div>
         </form>
 
-        <!-- Signed-out view -->
+        <!-- Explicit MacBook Link Confirmation (prevents zero-click token handoff) -->
+        <div id="cloudHandoffConfirmView" style="display:none;flex-direction:column;gap:12px;">
+          <p class="cloud-sheet-sub" id="cloudHandoffConfirmText"></p>
+          <div class="cloud-form-row">
+            <button type="button" class="cloud-btn-primary" id="btnConfirmDesktopHandoff">confirm &amp; link macbook</button>
+          </div>
+          <div style="text-align:right;">
+            <button type="button" class="nav-btn" id="btnCancelDesktopHandoff">cancel</button>
+          </div>
+        </div>
+
+        <!-- Signed-out view (Google Sign-In only) -->
         <div id="cloudSignedOutView" style="display:flex;flex-direction:column;gap:14px;">
           <button type="button" class="cloud-btn-primary" id="btnCloudGoogle">continue with google</button>
           <a id="cloudBrowserFallbackLink" class="cloud-btn-secondary" href="#" target="_blank" rel="noopener noreferrer" style="display:none;text-align:center;text-decoration:none;">open in browser to sign in ↗</a>
-
-          <div class="cloud-divider"><span>or email</span></div>
-
-          <form class="cloud-form" id="cloudEmailForm">
-            <input type="email" class="cloud-input" id="cloudEmailInput" placeholder="email address" autocomplete="email" required />
-            <input type="password" class="cloud-input" id="cloudPasswordInput" placeholder="password" autocomplete="current-password" required />
-            <div class="cloud-form-row">
-              <button type="submit" class="cloud-btn-secondary" id="btnCloudEmailSignIn" style="color:var(--ink)">sign in</button>
-              <button type="button" class="nav-btn" id="btnCloudEmailCreate">create account</button>
-            </div>
-          </form>
           <div class="cloud-meta-row" id="cloudLocalProjectRow" style="display:none;">
             <span id="cloudProjectLabel"></span>
             <button type="button" class="nav-btn" id="btnEditCloudConfig">change firebase</button>
@@ -1436,7 +1420,18 @@
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+    function isSafeHttpUrl(raw) {
+      try {
+        const u = new URL(String(raw || ''));
+        if (u.protocol === 'https:') return true;
+        if (u.protocol === 'http:' && (u.hostname === 'localhost' || u.hostname === '127.0.0.1')) return true;
+        return false;
+      } catch (_) {
+        return false;
+      }
     }
     function countWords(str) {
       const m = (str || '').trim().match(/\S+/g);
@@ -1680,6 +1675,13 @@
       clearSkeletonBackdrop();
     }
 
+    const STUDIO_TOKEN = (document.querySelector('meta[name="studio-token"]')?.getAttribute('content') || '').trim();
+    function localAuthHeaders(extra = {}) {
+      const hdrs = { ...extra };
+      if (STUDIO_TOKEN) hdrs['X-Studio-Token'] = STUDIO_TOKEN;
+      return hdrs;
+    }
+
     let studioMode = 'local';
     let studioCloudUrl = '';
     let cloudClient = null;
@@ -1693,7 +1695,7 @@
       try {
         const res = await fetch(path, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: localAuthHeaders({ 'Content-Type': 'application/json' }),
           body: JSON.stringify(payload)
         });
         const data = await res.json().catch(() => null);
@@ -1710,7 +1712,7 @@
         return await cloudClient.handleApiGet(path);
       }
       try {
-        const res = await fetch(path, { cache: 'no-store' });
+        const res = await fetch(path, { cache: 'no-store', headers: localAuthHeaders() });
         return res.ok ? await res.json() : null;
       } catch (_) { return null; }
     }
@@ -2528,8 +2530,15 @@
       if (draftDirty && p && ed && !diffMode) {
         if (studioMode === 'cloud') {
           flushDraftSave();
-        } else if (navigator.sendBeacon) {
-          navigator.sendBeacon('/api/save', new Blob([JSON.stringify({ slug: currentSlug, version: p.version_id, text: ed.value, snapshot: false })], { type: 'application/json' }));
+        } else {
+          try {
+            fetch('/api/save', {
+              method: 'POST',
+              keepalive: true,
+              headers: localAuthHeaders({ 'Content-Type': 'application/json' }),
+              body: JSON.stringify({ slug: currentSlug, version: p.version_id, text: ed.value, snapshot: false })
+            });
+          } catch (_) {}
         }
       }
     });
@@ -2744,15 +2753,11 @@
       await flushDraftSave();
       const p = getPiece();
       if (!p) return;
-      if (studioMode !== 'cloud') {
-        window.location.href = `/api/export?slug=${encodeURIComponent(currentSlug)}&version=${encodeURIComponent(p.version_id)}&format=${encodeURIComponent(fmt)}`;
-        return;
-      }
       const ed = document.getElementById('deskEditor');
       const liveText = (ed && !diffMode) ? ed.value : (p.version_texts[p.version_id] || '');
       const res = await fetch('/api/export', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: localAuthHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({
           slug: currentSlug,
           title: p.title,
@@ -2779,7 +2784,7 @@
     document.getElementById('btnExportPrint').addEventListener('click', () => window.print());
 
     // =========================================================================
-    // 8. CLOUD SYNC & AUTH CONTROLLER (Browser Cloud Mode + MacBook Local Sync)
+    // 8. CLOUD SYNC & AUTH CONTROLLER (Google Sign-In Only, Explicit Handoff)
     // =========================================================================
     function showCloudMessage(msg, isError = false) {
       const el = document.getElementById('cloudMsg');
@@ -2806,7 +2811,28 @@
       if (modal) modal.classList.remove('open');
     }
 
+    function wipeCloudInMemoryState() {
+      Object.keys(STUDIO_DATA.pieces).forEach(k => delete STUDIO_DATA.pieces[k]);
+      STUDIO_DATA.pieces['untitled'] = createEmptyPieceState('untitled', 'untitled');
+      currentSlug = 'untitled';
+      diffMode = false;
+      compareTargetVersion = null;
+      companionMode = null;
+      lastDeletedVersion = null;
+      lastDeletedPiece = null;
+      draftDirty = false;
+      notesDirtyKey = null;
+      resetTableState();
+      const ed = document.getElementById('deskEditor');
+      if (ed) {
+        ed.value = '';
+        ed.dataset.key = '';
+      }
+      renderAll();
+    }
+
     let cloudSetupEditing = false;
+    let pendingDesktopLinkInfo = null;
 
     function renderCloudUI() {
       const btn = document.getElementById('btnCloudSync');
@@ -2840,7 +2866,7 @@
 
       if (backupLbl) {
         if (studioMode === 'cloud') {
-          backupLbl.textContent = st.signed_in ? '✓ synced to cloud studio' : 'sign in to sync across devices';
+          backupLbl.textContent = st.signed_in ? '✓ synced · memory-only in browser' : 'sign in with google to sync';
         } else if (st.signed_in) {
           backupLbl.textContent = st.state === 'offline' ? '✓ saved locally (will sync online)' : '✓ backed up locally & synced';
         } else {
@@ -2849,6 +2875,8 @@
       }
 
       const setupView = document.getElementById('cloudSetupView');
+      const handoffView = document.getElementById('cloudHandoffConfirmView');
+      const handoffText = document.getElementById('cloudHandoffConfirmText');
       const signedOutView = document.getElementById('cloudSignedOutView');
       const signedInView = document.getElementById('cloudSignedInView');
       const titleEl = document.getElementById('cloudModalTitle');
@@ -2862,40 +2890,53 @@
       const cancelSetupBtn = document.getElementById('btnCancelCloudSetup');
 
       const showSetup = studioMode === 'local' && (!st.configured || cloudSetupEditing);
+      const showHandoffConfirm = studioMode === 'cloud' && st.signed_in && Boolean(pendingDesktopLinkInfo);
 
       if (titleEl) {
         if (showSetup) titleEl.textContent = 'connect your firebase';
+        else if (showHandoffConfirm) titleEl.textContent = 'confirm macbook link';
         else titleEl.textContent = studioMode === 'cloud' ? 'cloud studio' : 'macbook cloud sync';
       }
       if (subEl) {
         if (showSetup) {
-          subEl.textContent = 'Bring your own Firebase project so you own your data and budget. Paste your Firebase Web App JSON config below (saved locally in ~/Documents/StoryStudio/.cloud_config.json). See CLOUD_SYNC.md for setup.';
+          subEl.textContent = 'Bring your own Firebase project so you own your data and budget. Paste your Firebase Web App JSON config and hosted HTTPS URL below (stored privately outside ~/Documents). See CLOUD_SYNC.md.';
+        } else if (showHandoffConfirm) {
+          subEl.textContent = 'Only confirm this if you just clicked "connect with google" inside Untitled Fiction Studio on this Mac.';
         } else {
           subEl.textContent = studioMode === 'cloud'
-            ? 'Sign in to open your synced pieces from Chrome and keep them updated with your MacBook.'
-            : 'Your MacBook always saves offline to ~/Documents/StoryStudio first. Link your account to sync automatically when online.';
+            ? 'Sign in with Google to open your synced pieces in Chrome. Nothing is cached to browser disk on shared or work computers.'
+            : 'Your MacBook always saves offline to ~/Documents/StoryStudio first. Link your Google account to sync automatically when online.';
         }
       }
       if (googleBtn) {
         googleBtn.textContent = studioMode === 'cloud' ? 'continue with google' : 'connect with google (in browser)';
       }
 
+      if (setupView) setupView.style.display = 'none';
+      if (handoffView) handoffView.style.display = 'none';
+      if (signedOutView) signedOutView.style.display = 'none';
+      if (signedInView) signedInView.style.display = 'none';
+
       if (showSetup) {
         if (setupView) setupView.style.display = 'flex';
-        if (signedOutView) signedOutView.style.display = 'none';
-        if (signedInView) signedInView.style.display = 'none';
         if (cancelSetupBtn) cancelSetupBtn.style.display = st.configured ? 'inline' : 'none';
+      } else if (showHandoffConfirm) {
+        if (handoffView) handoffView.style.display = 'flex';
+        if (handoffText && pendingDesktopLinkInfo) {
+          handoffText.textContent = `Send Google sync credentials for ${pendingDesktopLinkInfo.email || 'your account'} to your local MacBook app at ${pendingDesktopLinkInfo.origin}?`;
+        }
       } else if (st.signed_in) {
-        if (setupView) setupView.style.display = 'none';
-        if (signedOutView) signedOutView.style.display = 'none';
         if (signedInView) signedInView.style.display = 'flex';
-        if (acctEl) acctEl.textContent = st.email || 'Signed in';
+        if (acctEl) acctEl.textContent = st.email || 'Signed in with Google';
         if (detailEl) {
           const parts = [];
           if (st.state === 'offline') parts.push('Offline — edits are safely saved locally and will sync when you reconnect.');
           else if (st.state === 'syncing') parts.push('Synchronizing pieces, versions, notes, and drawer…');
           else if (st.last_synced_at) parts.push(`Last synced: ${new Date(st.last_synced_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`);
           else parts.push('Connected to your cloud studio.');
+          if (studioMode === 'cloud') {
+            parts.push('Memory-only session: drafts clear on sign-out.');
+          }
           if (Array.isArray(st.conflicts) && st.conflicts.length) {
             parts.push(`Conflict snapshot preserved: ${st.conflicts.join('; ')}`);
           }
@@ -2906,9 +2947,7 @@
         }
         if (syncNowBtn) syncNowBtn.style.display = studioMode === 'local' ? 'inline-block' : 'none';
       } else {
-        if (setupView) setupView.style.display = 'none';
         if (signedOutView) signedOutView.style.display = 'flex';
-        if (signedInView) signedInView.style.display = 'none';
         if (projRow && projLbl) {
           if (studioMode === 'local' && st.project_id) {
             projRow.style.display = 'flex';
@@ -2928,7 +2967,7 @@
     async function pollLocalSyncStatus(triggerRefresh = true) {
       if (studioMode !== 'local') return;
       try {
-        const res = await fetch('/api/sync/status', { cache: 'no-store' });
+        const res = await fetch('/api/sync/status', { cache: 'no-store', headers: localAuthHeaders() });
         if (!res.ok) return;
         const st = await res.json();
         const prevRev = lastLocalSyncRev;
@@ -2971,19 +3010,37 @@
         showCloudMessage('Paste your Firebase Web App JSON config first.', true);
         return;
       }
+      if (!cloudUrl || !isSafeHttpUrl(cloudUrl)) {
+        showCloudMessage('Enter your hosted Cloud Run HTTPS URL (e.g. https://my-studio.cloud.run).', true);
+        return;
+      }
       const res = await fetch('/api/sync/configure', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: localAuthHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({ firebase_config: rawJson, cloud_url: cloudUrl }),
       }).then(r => r.json()).catch(() => null);
       if (res && res.configured) {
         cloudSetupEditing = false;
         if (res.cloud_url) studioCloudUrl = res.cloud_url;
         updateCloudStatus(res);
-        showCloudMessage(`Connected to Firebase project ${res.project_id}. Sign in below to start syncing.`);
+        showCloudMessage(`Connected to Firebase project ${res.project_id}. Click "connect with google" below to sign in.`);
       } else {
         showCloudMessage((res && res.message) || 'Could not save Firebase config. Check that your JSON includes apiKey and projectId.', true);
       }
+    });
+
+    document.getElementById('btnConfirmDesktopHandoff')?.addEventListener('click', async () => {
+      if (!cloudClient) return;
+      showCloudMessage('Linking your MacBook app…');
+      pendingDesktopLinkInfo = null;
+      renderCloudUI();
+      await cloudClient.confirmDesktopHandoff();
+    });
+    document.getElementById('btnCancelDesktopHandoff')?.addEventListener('click', () => {
+      pendingDesktopLinkInfo = null;
+      if (cloudClient) cloudClient.cancelDesktopHandoff();
+      showCloudMessage('MacBook link request cancelled.');
+      renderCloudUI();
     });
 
     document.getElementById('btnCloudGoogle').addEventListener('click', async () => {
@@ -2994,10 +3051,10 @@
       if (studioMode === 'cloud' && cloudClient) {
         const res = await cloudClient.signInWithGoogle();
         if (res && res.ok) {
-          closeCloudModal();
+          if (!cloudClient.hasDesktopHandoff()) closeCloudModal();
         } else if (res && !res.redirected) {
           showCloudMessage(res.message || 'Could not complete Google Sign-In.', true);
-          if (res.needsBrowserLink && fallbackLink && res.standaloneUrl) {
+          if (res.needsBrowserLink && fallbackLink && isSafeHttpUrl(res.standaloneUrl)) {
             fallbackLink.href = res.standaloneUrl;
             fallbackLink.style.display = 'block';
           }
@@ -3005,74 +3062,34 @@
         return;
       }
 
-      // Local Mode (MacBook app): open Chrome/Safari to hosted studio for Google Sign-In handoff
+      // Local Mode (MacBook app): open Chrome/Safari to configured HTTPS studio for Google Sign-In handoff
       const res = await fetch('/api/sync/begin-google-handoff', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ local_origin: window.location.origin, open_browser: true }),
+        headers: localAuthHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ open_browser: true }),
       }).then(r => r.json()).catch(() => null);
 
-      if (res && res.handoff_url) {
-        showCloudMessage('Opened your browser to sign in with Google. Once you sign in there, this MacBook app links automatically.');
+      if (res && isSafeHttpUrl(res.handoff_url)) {
+        showCloudMessage('Opened your browser to sign in with Google. Confirm the link prompt in your browser to connect this MacBook.');
         if (fallbackLink) {
           fallbackLink.href = res.handoff_url;
           fallbackLink.textContent = 'open sign-in page in browser ↗';
           fallbackLink.style.display = 'block';
         }
       } else {
-        showCloudMessage((res && res.message) || 'Could not start browser sign-in. Try Email & Password below.', true);
+        showCloudMessage((res && res.message) || 'Could not start Google sign-in. Make sure your hosted HTTPS studio URL is set.', true);
       }
     });
-
-    async function submitEmailAuth(createAccount) {
-      showCloudMessage('');
-      const email = (document.getElementById('cloudEmailInput')?.value || '').trim();
-      const password = document.getElementById('cloudPasswordInput')?.value || '';
-      if (!email || !password) {
-        showCloudMessage('Enter both your email address and password.', true);
-        return;
-      }
-
-      if (studioMode === 'cloud' && cloudClient) {
-        const res = await cloudClient.signInWithEmail(email, password, createAccount);
-        if (res && res.ok) {
-          document.getElementById('cloudPasswordInput').value = '';
-          closeCloudModal();
-        } else {
-          showCloudMessage((res && res.message) || 'Authentication failed.', true);
-        }
-        return;
-      }
-
-      // Local Mode (MacBook app)
-      const res = await fetch('/api/sync/signin', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password, create_account: createAccount }),
-      }).then(r => r.json()).catch(() => null);
-
-      if (res && res.signed_in) {
-        document.getElementById('cloudPasswordInput').value = '';
-        updateCloudStatus(res);
-        await bootstrapFromServer(true);
-        closeCloudModal();
-      } else {
-        showCloudMessage((res && res.message) || 'Could not sign in. Check your email, password, or internet connection.', true);
-      }
-    }
-
-    document.getElementById('cloudEmailForm').addEventListener('submit', e => {
-      e.preventDefault();
-      submitEmailAuth(false);
-    });
-    document.getElementById('btnCloudEmailCreate').addEventListener('click', () => submitEmailAuth(true));
 
     document.getElementById('btnCloudSyncNow').addEventListener('click', async () => {
       if (studioMode !== 'local') return;
       await flushDraftSave();
       updateCloudStatus({ state: 'syncing' });
-      const res = await fetch('/api/sync/now', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })
-        .then(r => r.json()).catch(() => null);
+      const res = await fetch('/api/sync/now', {
+        method: 'POST',
+        headers: localAuthHeaders({ 'Content-Type': 'application/json' }),
+        body: '{}',
+      }).then(r => r.json()).catch(() => null);
       if (res) {
         updateCloudStatus(res);
         if (typeof res.sync_rev === 'number' && res.sync_rev > lastLocalSyncRev) {
@@ -3084,13 +3101,18 @@
 
     document.getElementById('btnCloudSignOut').addEventListener('click', async () => {
       if (studioMode === 'cloud' && cloudClient) {
+        pendingDesktopLinkInfo = null;
         await cloudClient.signOut();
-        showCloudMessage('Signed out.');
+        wipeCloudInMemoryState();
+        showCloudMessage('Signed out and cleared all drafts from this browser tab.');
         renderCloudUI();
         return;
       }
-      const res = await fetch('/api/sync/signout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })
-        .then(r => r.json()).catch(() => null);
+      const res = await fetch('/api/sync/signout', {
+        method: 'POST',
+        headers: localAuthHeaders({ 'Content-Type': 'application/json' }),
+        body: '{}',
+      }).then(r => r.json()).catch(() => null);
       if (res) updateCloudStatus(res);
       showCloudMessage('Cloud sync disconnected. Your local ~/Documents/StoryStudio files remain untouched.');
     });
@@ -3144,7 +3166,7 @@
 
       let cfg = null;
       try {
-        const cfgRes = await fetch('/api/config', { cache: 'no-store' });
+        const cfgRes = await fetch('/api/config', { cache: 'no-store', headers: localAuthHeaders() });
         if (cfgRes.ok) cfg = await cfgRes.json();
       } catch (_) {}
 
@@ -3158,27 +3180,33 @@
             onStatusChange: patch => {
               updateCloudStatus({ configured: true, ...patch });
               if (patch && patch.desktop_handoff && !patch.signed_in) {
-                openCloudModal('Sign in below to link your MacBook app with your cloud studio.');
+                openCloudModal('Sign in with Google below to link your MacBook app.');
               }
             },
             onRemotePiecesUpdate: bootData => {
               applyBootstrapPayload(bootData, true);
             },
             onRequireSignIn: () => {
-              openCloudModal('Sign in to save your draft to your cloud studio.');
+              openCloudModal('Sign in with Google to save your draft to your cloud studio.');
+            },
+            onDesktopHandoffPending: info => {
+              pendingDesktopLinkInfo = info;
+              showCloudMessage('');
+              openCloudModal();
             },
             onDesktopHandoffResult: result => {
+              pendingDesktopLinkInfo = null;
               if (result && result.ok) {
-                openCloudModal(`MacBook linked as ${result.email || 'your account'}! You can return to the MacBook app or keep writing here.`);
+                openCloudModal(`MacBook linked as ${result.email || 'your Google account'}! You can return to the MacBook app or keep writing here.`);
               } else {
-                openCloudModal((result && result.message) || 'Could not link MacBook app.', true);
+                openCloudModal((result && result.message) || 'Could not link MacBook app.');
                 showCloudMessage((result && result.message) || 'Could not link MacBook app.', true);
               }
             },
           });
           await cloudClient.authReady;
           if (!cloudClient.getUser() && cloudClient.hasDesktopHandoff()) {
-            openCloudModal('Sign in below to link your MacBook app with your cloud studio.');
+            openCloudModal('Sign in with Google below to link your MacBook app.');
           }
         } catch (err) {
           showCloudMessage('Could not load cloud sync SDK. Check your connection and reload.', true);

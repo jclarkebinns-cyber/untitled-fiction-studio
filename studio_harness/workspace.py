@@ -12,7 +12,7 @@ import tempfile
 from typing import Any, Optional
 
 
-def atomic_write_text(path: Path, content: str) -> None:
+def atomic_write_text(path: Path, content: str, mode: Optional[int] = None) -> None:
     """Atomically writes UTF-8 text to `path` via a temp file + fsync + os.replace."""
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -23,10 +23,20 @@ def atomic_write_text(path: Path, content: str) -> None:
     )
     tmp_path = Path(tmp_name)
     try:
+        if mode is not None:
+            try:
+                os.fchmod(fd, mode)
+            except (AttributeError, OSError):
+                pass
         with os.fdopen(fd, "w", encoding="utf-8") as f:
             f.write(content)
             f.flush()
             os.fsync(f.fileno())
+        if mode is not None:
+            try:
+                os.chmod(tmp_path, mode)
+            except OSError:
+                pass
         os.replace(str(tmp_path), str(path))
     except Exception:
         if tmp_path.exists():
@@ -37,38 +47,70 @@ def atomic_write_text(path: Path, content: str) -> None:
         raise
 
 
-def atomic_write_json(path: Path, payload: Any, indent: int = 2) -> None:
+def atomic_write_json(path: Path, payload: Any, indent: int = 2, mode: Optional[int] = None) -> None:
     """Atomically serialises `payload` as formatted UTF-8 JSON to `path`."""
     raw = json.dumps(payload, indent=indent, ensure_ascii=False) + "\n"
-    atomic_write_text(path, raw)
+    atomic_write_text(path, raw, mode=mode)
+
+
+def resolve_within(base_dir: Path, target_path: Path) -> Path:
+    """Resolves `target_path` and guarantees it remains strictly inside `base_dir` (blocks traversal & symlink escapes)."""
+    base = Path(base_dir).resolve()
+    candidate = Path(target_path).resolve()
+    try:
+        candidate.relative_to(base)
+    except ValueError as exc:
+        raise ValueError("Path escapes workspace boundary.") from exc
+    return candidate
+
+
+def secure_app_config_dir() -> Path:
+    """Returns a private OS app-support directory outside ~/Documents (never synced to iCloud Drive)."""
+    override = os.environ.get("STUDIO_CONFIG_DIR")
+    if override:
+        cfg_dir = Path(override).expanduser()
+    elif sys.platform == "darwin":
+        cfg_dir = Path.home() / "Library" / "Application Support" / "UntitledFictionStudio"
+    else:
+        xdg = os.environ.get("XDG_CONFIG_HOME")
+        cfg_dir = (Path(xdg).expanduser() if xdg else Path.home() / ".config") / "untitled-fiction-studio"
+    cfg_dir.mkdir(parents=True, exist_ok=True)
+    try:
+        os.chmod(cfg_dir, 0o700)
+    except OSError:
+        pass
+    return cfg_dir
 
 
 def normalize_version_id(version_id: Optional[str]) -> Optional[str]:
-    """Normalises UI or disk version strings ('v1', '1', 'v001') to canonical disk format ('v001')."""
+    """Strictly normalises UI or disk version strings ('v1', '1', 'v001') to canonical format ('v001').
+
+    Returns None for any input that does not match a positive numeric version (prevents path traversal).
+    """
     if not version_id:
         return None
     s = str(version_id).strip().lower()
-    m = re.match(r"^v?(\d+)$", s)
+    m = re.match(r"^v?0*([1-9]\d{0,5})$", s)
     if m:
         return f"v{int(m.group(1)):03d}"
-    return s
+    return None
 
 
 def format_version_label(version_id: Optional[str]) -> str:
-    """Formats canonical 'v001' into concise UI label 'v1'."""
+    """Strictly formats canonical 'v001' into concise UI label 'v1' (defaults to 'v1' on invalid input)."""
     if not version_id:
         return "v1"
     s = str(version_id).strip().lower()
-    m = re.match(r"^v0*(\d+)$", s)
+    m = re.match(r"^v?0*([1-9]\d{0,5})$", s)
     if m:
         return f"v{int(m.group(1))}"
-    return s
+    return "v1"
 
 
 def slugify_title(title: str) -> str:
     """Converts a piece title into a clean kebab-case directory slug."""
-    s = re.sub(r"[^a-z0-9]+", "-", title.strip().lower()).strip("-")
-    return s or "untitled-piece"
+    s = re.sub(r"[^a-z0-9]+", "-", str(title or "").strip().lower()).strip("-")
+    return (s or "untitled-piece")[:90]
 
 
 def sanitize_piece_slug(slug: Optional[str]) -> str:
@@ -76,7 +118,7 @@ def sanitize_piece_slug(slug: Optional[str]) -> str:
     if not slug:
         return "untitled"
     cleaned = re.sub(r"[^a-z0-9_-]+", "-", str(slug).strip().lower()).strip("-")
-    return cleaned or "untitled"
+    return (cleaned or "untitled")[:100]
 
 
 def find_seed_workspace_dir() -> Optional[Path]:

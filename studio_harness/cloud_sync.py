@@ -1,10 +1,10 @@
 """Zero-dependency offline-first two-way cloud sync engine for Untitled Fiction Studio.
 
 Uses Python's standard library (`urllib.request`, `json`, `hashlib`, `threading`) to:
-  1. Authenticate against Firebase Auth (Email/Password directly or Google Sign-In
-     via a browser handoff callback to localhost with CSRF state verification).
-  2. Persist the user's local refresh token with `0600` permissions in
-     `<workspace_dir>/.cloud_auth.json`.
+  1. Authenticate against Firebase Auth via Google Sign-In browser handoff with
+     strict origin validation, one-time CSRF state nonce, and server-side token verification.
+  2. Persist the user's local refresh token with `0600` permissions outside `~/Documents`
+     (in OS App Support / XDG config, never synced to iCloud Drive).
   3. Perform conflict-safe 3-way synchronization between local Markdown/JSON files
      in `<workspace_dir>/pieces/` and Firestore (`pieces/{uid}__{slug}`):
        - Never loses offline edits (e.g., drafted on a plane).
@@ -23,11 +23,12 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import secrets
 import shutil
 import threading
 import time
-from typing import Any, Callable, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -38,20 +39,85 @@ from .workspace import (
     atomic_write_text,
     format_version_label,
     normalize_version_id,
+    resolve_within,
     sanitize_piece_slug,
+    secure_app_config_dir,
 )
 
 FIREBASE_IDENTITY_TOOLKIT_BASE = "https://identitytoolkit.googleapis.com/v1"
 FIREBASE_SECURETOKEN_URL = "https://securetoken.googleapis.com/v1/token"
 FIRESTORE_API_BASE = "https://firestore.googleapis.com/v1"
 DEFAULT_CLOUD_URL_FILE = "cloud_url.txt"
+_KEY_QUERY_RE = re.compile(r"([?&]key=)[^&\s\"']+", re.IGNORECASE)
 
 
-def load_firebase_config(workspace_dir: Optional[Path] = None) -> Optional[dict]:
-    """Loads public Firebase Web SDK config (workspace .cloud_config.json, env, or repo/bundled)."""
+def _redact_error(msg: Any) -> str:
+    """Strips query API keys and truncates error text before surfacing to UI."""
+    text = _KEY_QUERY_RE.sub(r"\1[REDACTED]", str(msg or ""))
+    return text[:300]
+
+
+def validate_cloud_url(raw_url: str, *, allow_empty: bool = False) -> str:
+    """Validates that a hosted Cloud Run URL is strictly https:// (or loopback http:// for local dev)."""
+    cleaned = str(raw_url or "").strip().rstrip("/")
+    if not cleaned:
+        if allow_empty:
+            return ""
+        raise ValueError("Hosted cloud studio URL is required.")
+    if any(ch in cleaned for ch in ("\r", "\n", "\t", " ")):
+        raise ValueError("Cloud URL contains invalid whitespace or control characters.")
+    parsed = urllib.parse.urlparse(cleaned)
+    if parsed.username or parsed.password or parsed.query or parsed.fragment:
+        raise ValueError("Cloud URL must be a plain origin without credentials, query parameters, or fragments.")
+    host = (parsed.hostname or "").lower()
+    if not host:
+        raise ValueError("Cloud URL must include a valid hostname.")
+    if parsed.scheme == "https":
+        pass
+    elif parsed.scheme == "http" and host in ("localhost", "127.0.0.1"):
+        pass
+    else:
+        raise ValueError("Cloud URL must use https:// (only localhost may use http://).")
+    port_part = f":{parsed.port}" if parsed.port else ""
+    path_part = parsed.path.rstrip("/")
+    return f"{parsed.scheme}://{host}{port_part}{path_part}"
+
+
+def extract_origin(url: str) -> str:
+    """Returns canonical `scheme://host[:port]` origin for a validated URL, or empty string."""
+    if not url:
+        return ""
+    try:
+        parsed = urllib.parse.urlparse(validate_cloud_url(url))
+    except ValueError:
+        return ""
+    host = (parsed.hostname or "").lower()
+    port_part = f":{parsed.port}" if parsed.port else ""
+    return f"{parsed.scheme}://{host}{port_part}"
+
+
+def validate_local_origin(raw_origin: str) -> str:
+    """Validates that a desktop handoff callback origin is strictly http://localhost:<port> or 127.0.0.1:<port>."""
+    cleaned = str(raw_origin or "").strip().rstrip("/")
+    parsed = urllib.parse.urlparse(cleaned)
+    if parsed.scheme != "http" or (parsed.hostname or "").lower() not in ("localhost", "127.0.0.1"):
+        raise ValueError("Local callback origin must be http://localhost or http://127.0.0.1.")
+    if not parsed.port or parsed.username or parsed.password or parsed.path not in ("", "/") or parsed.query or parsed.fragment:
+        raise ValueError("Invalid local callback origin.")
+    return f"http://{(parsed.hostname or '').lower()}:{parsed.port}"
+
+
+def _workspace_key(workspace_dir: Path) -> str:
+    return hashlib.sha256(str(Path(workspace_dir).resolve()).encode("utf-8")).hexdigest()[:16]
+
+
+def load_firebase_config(workspace_dir: Optional[Path] = None, config_dir: Optional[Path] = None) -> Optional[dict]:
+    """Loads public Firebase Web SDK config (secure app config dir, legacy workspace config, env, or repo/bundled)."""
     here = Path(__file__).resolve().parent
     candidates: List[Path] = []
     if workspace_dir is not None:
+        cfg_root = config_dir if config_dir is not None else secure_app_config_dir()
+        candidates.append(cfg_root / f"cloud_config_{_workspace_key(Path(workspace_dir))}.json")
         candidates.append(Path(workspace_dir) / ".cloud_config.json")
     env_cfg = os.environ.get("STUDIO_FIREBASE_CONFIG")
     if env_cfg:
@@ -76,29 +142,42 @@ def load_firebase_config(workspace_dir: Optional[Path] = None) -> Optional[dict]
     return None
 
 
-def load_default_cloud_url(workspace_dir: Optional[Path] = None) -> str:
-    """Returns configured hosted Cloud Run URL if known (workspace config, env var, or bundled file)."""
+def load_default_cloud_url(workspace_dir: Optional[Path] = None, config_dir: Optional[Path] = None) -> str:
+    """Returns validated hosted Cloud Run URL if known (secure app config dir, legacy workspace, env, or bundled file)."""
+    raw_candidates: List[str] = []
     if workspace_dir is not None:
-        ws_cfg = Path(workspace_dir) / ".cloud_config.json"
-        if ws_cfg.is_file():
-            try:
-                raw = json.loads(ws_cfg.read_text(encoding="utf-8"))
-                if isinstance(raw, dict) and isinstance(raw.get("cloud_url"), str) and raw["cloud_url"].strip():
-                    return raw["cloud_url"].strip().rstrip("/")
-            except Exception:
-                pass
-    env_url = (os.environ.get("STUDIO_CLOUD_URL") or "").strip().rstrip("/")
+        cfg_root = config_dir if config_dir is not None else secure_app_config_dir()
+        for ws_cfg in (
+            cfg_root / f"cloud_config_{_workspace_key(Path(workspace_dir))}.json",
+            Path(workspace_dir) / ".cloud_config.json",
+        ):
+            if ws_cfg.is_file():
+                try:
+                    raw = json.loads(ws_cfg.read_text(encoding="utf-8"))
+                    if isinstance(raw, dict) and isinstance(raw.get("cloud_url"), str) and raw["cloud_url"].strip():
+                        raw_candidates.append(raw["cloud_url"])
+                except Exception:
+                    pass
+    env_url = (os.environ.get("STUDIO_CLOUD_URL") or "").strip()
     if env_url:
-        return env_url
-    cfg = load_firebase_config(workspace_dir=workspace_dir) or {}
+        raw_candidates.append(env_url)
+    cfg = load_firebase_config(workspace_dir=workspace_dir, config_dir=config_dir) or {}
     if isinstance(cfg.get("cloudRunUrl"), str) and cfg["cloudRunUrl"].strip():
-        return cfg["cloudRunUrl"].strip().rstrip("/")
+        raw_candidates.append(cfg["cloudRunUrl"])
     here = Path(__file__).resolve().parent
     for p in (here / DEFAULT_CLOUD_URL_FILE, here.parent / DEFAULT_CLOUD_URL_FILE):
         if p.is_file():
-            txt = p.read_text(encoding="utf-8").strip().rstrip("/")
+            txt = p.read_text(encoding="utf-8").strip()
             if txt:
-                return txt
+                raw_candidates.append(txt)
+
+    for cand in raw_candidates:
+        try:
+            validated = validate_cloud_url(cand)
+            if validated:
+                return validated
+        except ValueError:
+            continue
     return ""
 
 
@@ -180,7 +259,7 @@ def py_to_fs_doc(data: dict) -> dict:
 
 
 class FirestoreRestTransport:
-    """Minimal stdlib HTTPS transport for Firebase Auth and Firestore v1 REST API."""
+    """Minimal stdlib HTTPS transport for Firebase Auth (Google tokens) and Firestore v1 REST API."""
 
     def __init__(self, firebase_config: dict, timeout: float = 12.0):
         self.api_key = str(firebase_config["apiKey"])
@@ -223,25 +302,9 @@ class FirestoreRestTransport:
                     msg = str(parsed["error"].get("message") or msg)
             except Exception:
                 pass
-            raise RuntimeError(f"HTTP {exc.code}: {msg}") from exc
+            raise RuntimeError(f"HTTP {exc.code}: {_redact_error(msg)}") from exc
         except urllib.error.URLError as exc:
-            raise ConnectionError(f"Network unreachable: {exc.reason}") from exc
-
-    def sign_in_with_password(self, email: str, password: str) -> dict:
-        url = f"{FIREBASE_IDENTITY_TOOLKIT_BASE}/accounts:signInWithPassword?key={urllib.parse.quote(self.api_key)}"
-        return self._request_json(
-            url,
-            method="POST",
-            payload={"email": email, "password": password, "returnSecureToken": True},
-        )
-
-    def sign_up_with_password(self, email: str, password: str) -> dict:
-        url = f"{FIREBASE_IDENTITY_TOOLKIT_BASE}/accounts:signUp?key={urllib.parse.quote(self.api_key)}"
-        return self._request_json(
-            url,
-            method="POST",
-            payload={"email": email, "password": password, "returnSecureToken": True},
-        )
+            raise ConnectionError(f"Network unreachable: {_redact_error(exc.reason)}") from exc
 
     def refresh_id_token(self, refresh_token: str) -> dict:
         url = f"{FIREBASE_SECURETOKEN_URL}?key={urllib.parse.quote(self.api_key)}"
@@ -339,41 +402,47 @@ def _normalize_piece_payload(
     updated_at: int,
     updated_by: str,
 ) -> dict:
-    """Enforces Firestore rules bounds consistently across local-only uploads and merged pieces."""
-    clean_texts_all = {
-        (normalize_version_id(k) or "v001"): (str(v or "").strip()[:500000])
-        for k, v in (version_texts or {}).items()
-    }
+    """Enforces Firestore rules bounds and safe version IDs consistently across all uploads and downloads."""
+    clean_texts_all: Dict[str, str] = {}
+    for k, v in (version_texts or {}).items():
+        norm_v = normalize_version_id(k)
+        if not norm_v:
+            continue
+        clean_texts_all[norm_v] = str(v or "").strip()[:500000]
     if not clean_texts_all:
         clean_texts_all = {"v001": ""}
 
     # Keep the latest 100 versions consistently across versions, versionTexts, and versionNotes
     versions = sorted(clean_texts_all.keys())[-100:]
-    version_set = set(versions)
     bounded_texts = {v: clean_texts_all[v] for v in versions}
-    bounded_notes = {
-        v: str(version_notes.get(v) or "").strip()[:100000]
-        for v in versions
-        if str(version_notes.get(v) or "").strip()
-    }
+    raw_notes_norm: Dict[str, str] = {}
+    for k, v in (version_notes or {}).items():
+        norm_v = normalize_version_id(k)
+        if not norm_v:
+            continue
+        txt = str(v or "").strip()[:100000]
+        if txt:
+            raw_notes_norm[norm_v] = txt
+    bounded_notes = {v: raw_notes_norm[v] for v in versions if v in raw_notes_norm}
+
     clean_created = max(1, int(created_at))
     clean_updated = max(clean_created, int(updated_at))
     clean_title = (str(title or slug.replace("-", " ")).strip().lower() or "untitled")[:200]
     clean_seeds = [
         {
-            "id": str(s.get("id") or f"item-{clean_updated}-{idx + 1:02d}"),
-            "text": str(s.get("text") or "").strip(),
-            "tag": str(s.get("tag") or "seed"),
-            "origin": str(s.get("origin") or "desk note"),
-            "version_id": str(s.get("version_id") or "v1"),
+            "id": str(s.get("id") or f"item-{clean_updated}-{idx + 1:02d}").strip()[:128] or f"item-{clean_updated}-{idx + 1:02d}",
+            "text": str(s.get("text") or "").strip()[:5000],
+            "tag": str(s.get("tag") or "seed").strip()[:32] or "seed",
+            "origin": str(s.get("origin") or "desk note").strip()[:120] or "desk note",
+            "version_id": format_version_label(s.get("version_id") or "v1")[:16],
         }
         for idx, s in enumerate((seeds or [])[:500])
         if isinstance(s, dict)
     ]
-    clean_del_seeds = sorted({str(x) for x in (deleted_seed_ids or [])})[-500:]
+    clean_del_seeds = sorted({str(x).strip()[:128] for x in (deleted_seed_ids or []) if str(x).strip()})[-500:]
     clean_by = updated_by if updated_by in ("web", "macos") else "macos"
     return {
-        "ownerId": uid,
+        "ownerId": str(uid)[:128],
         "slug": sanitize_piece_slug(slug),
         "title": clean_title,
         "versions": versions,
@@ -414,11 +483,25 @@ def merge_piece_states(
         return None, False, False, []
 
     if local is None and remote is not None:
-        if remote.get("deleted"):
+        # Always normalize remote payload to strip any malformed/traversal version keys before touching local disk
+        clean_remote = _normalize_piece_payload(
+            uid=uid,
+            slug=slug,
+            title=str(remote.get("title") or slug.replace("-", " ")),
+            version_texts=dict(remote.get("versionTexts") or {"v001": ""}),
+            version_notes=dict(remote.get("versionNotes") or {}),
+            seeds=list(remote.get("seeds") or []),
+            deleted_seed_ids=list(remote.get("deletedSeedIds") or []),
+            deleted=bool(remote.get("deleted", False)),
+            created_at=int(remote.get("createdAt") or now),
+            updated_at=int(remote.get("updatedAt") or now),
+            updated_by=str(remote.get("updatedBy") or "web"),
+        )
+        if clean_remote.get("deleted"):
             # Already deleted remotely and absent locally -> nothing to pull
-            return remote, False, False, []
-        # New piece created on another machine (e.g., Chrome at work) -> pull to local
-        return remote, True, False, []
+            return clean_remote, False, False, []
+        # New piece created on another machine (e.g., Chrome) -> pull to local
+        return clean_remote, True, False, []
 
     if remote is None and local is not None:
         if local.get("deleted"):
@@ -468,25 +551,30 @@ def merge_piece_states(
     else:
         merged_deleted = local_del
 
-    # Merge versions & texts with conflict-safe snapshot creation
-    local_texts: Dict[str, str] = {
-        normalize_version_id(k) or "v001": (v or "").strip()
-        for k, v in (local.get("versionTexts") or {}).items()
-    }
-    remote_texts: Dict[str, str] = {
-        normalize_version_id(k) or "v001": (v or "").strip()
-        for k, v in (remote.get("versionTexts") or {}).items()
-    }
-    local_notes: Dict[str, str] = {
-        normalize_version_id(k) or "v001": (v or "").strip()
-        for k, v in (local.get("versionNotes") or {}).items()
-        if (v or "").strip()
-    }
-    remote_notes: Dict[str, str] = {
-        normalize_version_id(k) or "v001": (v or "").strip()
-        for k, v in (remote.get("versionNotes") or {}).items()
-        if (v or "").strip()
-    }
+    # Merge versions & texts with conflict-safe snapshot creation (strictly skipping invalid version keys)
+    local_texts: Dict[str, str] = {}
+    for k, v in (local.get("versionTexts") or {}).items():
+        nv = normalize_version_id(k)
+        if nv:
+            local_texts[nv] = str(v or "").strip()
+
+    remote_texts: Dict[str, str] = {}
+    for k, v in (remote.get("versionTexts") or {}).items():
+        nv = normalize_version_id(k)
+        if nv:
+            remote_texts[nv] = str(v or "").strip()
+
+    local_notes: Dict[str, str] = {}
+    for k, v in (local.get("versionNotes") or {}).items():
+        nv = normalize_version_id(k)
+        if nv and str(v or "").strip():
+            local_notes[nv] = str(v or "").strip()
+
+    remote_notes: Dict[str, str] = {}
+    for k, v in (remote.get("versionNotes") or {}).items():
+        nv = normalize_version_id(k)
+        if nv and str(v or "").strip():
+            remote_notes[nv] = str(v or "").strip()
 
     all_versions = sorted(set(local_texts.keys()) | set(remote_texts.keys()))
     if not all_versions:
@@ -682,18 +770,37 @@ class CloudSyncEngine:
         transport: Optional[Any] = None,
         cloud_url: Optional[str] = None,
         auto_start_background: bool = True,
+        config_dir: Optional[Path] = None,
     ):
         self.manager = manager
         self.workspace_dir = manager.workspace_dir
-        self.auth_file = self.workspace_dir / ".cloud_auth.json"
-        self.config_file = self.workspace_dir / ".cloud_config.json"
-        self.state_file = self.workspace_dir / ".sync_state.json"
+        self.config_dir = Path(config_dir) if config_dir is not None else secure_app_config_dir()
+        self.config_dir.mkdir(parents=True, exist_ok=True)
+        try:
+            os.chmod(self.config_dir, 0o700)
+        except OSError:
+            pass
+
+        ws_key = _workspace_key(self.workspace_dir)
+        # Store OAuth tokens and cloud config outside ~/Documents so iCloud Drive / workspace backups never capture them
+        self.auth_file = self.config_dir / f"cloud_auth_{ws_key}.json"
+        self.config_file = self.config_dir / f"cloud_config_{ws_key}.json"
+        self.state_file = self.config_dir / f"sync_state_{ws_key}.json"
+        self._legacy_auth_file = self.workspace_dir / ".cloud_auth.json"
+        self._legacy_config_file = self.workspace_dir / ".cloud_config.json"
+        self._legacy_state_file = self.workspace_dir / ".sync_state.json"
+
         self.firebase_config = (
-            firebase_config if firebase_config is not None else load_firebase_config(self.workspace_dir)
+            firebase_config
+            if firebase_config is not None
+            else load_firebase_config(self.workspace_dir, config_dir=self.config_dir)
         )
-        self.cloud_url = (
-            cloud_url if cloud_url is not None else load_default_cloud_url(self.workspace_dir)
-        ).rstrip("/")
+        raw_cloud = (
+            cloud_url
+            if cloud_url is not None
+            else load_default_cloud_url(self.workspace_dir, config_dir=self.config_dir)
+        )
+        self.cloud_url = validate_cloud_url(raw_cloud, allow_empty=True) if raw_cloud else ""
         self.transport = transport or (
             FirestoreRestTransport(self.firebase_config) if self.firebase_config else None
         )
@@ -744,44 +851,63 @@ class CloudSyncEngine:
     # ---- Persistence helpers ----
 
     def _load_auth(self) -> dict:
-        if not self.auth_file.is_file():
-            return {}
-        try:
-            raw = json.loads(self.auth_file.read_text(encoding="utf-8"))
-            return raw if isinstance(raw, dict) else {}
-        except Exception:
-            return {}
+        if self.auth_file.is_file():
+            try:
+                raw = json.loads(self.auth_file.read_text(encoding="utf-8"))
+                return raw if isinstance(raw, dict) else {}
+            except Exception:
+                return {}
+        # Migrate legacy .cloud_auth.json out of ~/Documents into private config_dir and delete the legacy copy
+        if self._legacy_auth_file.is_file():
+            try:
+                raw = json.loads(self._legacy_auth_file.read_text(encoding="utf-8"))
+                if isinstance(raw, dict) and raw:
+                    self._save_auth(raw)
+                try:
+                    self._legacy_auth_file.unlink()
+                except OSError:
+                    pass
+                return raw if isinstance(raw, dict) else {}
+            except Exception:
+                return {}
+        return {}
 
     def _save_auth(self, payload: dict) -> None:
-        atomic_write_json(self.auth_file, payload)
-        try:
-            os.chmod(self.auth_file, 0o600)
-        except OSError:
-            pass
+        atomic_write_json(self.auth_file, payload, mode=0o600)
 
     def _load_state(self) -> dict:
-        if not self.state_file.is_file():
-            return {"pieces": {}, "last_synced_at": None}
-        try:
-            raw = json.loads(self.state_file.read_text(encoding="utf-8"))
-            if isinstance(raw, dict):
-                raw.setdefault("pieces", {})
-                return raw
-        except Exception:
-            pass
+        for cand in (self.state_file, self._legacy_state_file):
+            if cand.is_file():
+                try:
+                    raw = json.loads(cand.read_text(encoding="utf-8"))
+                    if isinstance(raw, dict):
+                        raw.setdefault("pieces", {})
+                        return raw
+                except Exception:
+                    continue
         return {"pieces": {}, "last_synced_at": None}
 
     def _save_state(self) -> None:
-        atomic_write_json(self.state_file, self._state)
+        atomic_write_json(self.state_file, self._state, mode=0o600)
 
-    # ---- Public status, BYOF configuration & auth flows ----
+    # ---- Public status, BYOF configuration & Google auth handoff ----
 
     def get_status(self) -> dict:
         with self._lock:
             return dict(self._status)
 
+    def is_handoff_pending(self) -> bool:
+        with self._lock:
+            if not self._pending_handoff_state:
+                return False
+            return (time.time() - self._pending_handoff_created) <= 600
+
+    def allowed_handoff_origin(self) -> str:
+        with self._lock:
+            return extract_origin(self.cloud_url)
+
     def configure_firebase(self, firebase_config: dict, cloud_url: str = "") -> dict:
-        """Saves a user-supplied Bring-Your-Own-Firebase config locally in the workspace (0600)."""
+        """Saves a user-supplied Bring-Your-Own-Firebase config in private app support storage (0600)."""
         if not isinstance(firebase_config, dict):
             raise ValueError("Firebase configuration must be a JSON object.")
         api_key = str(firebase_config.get("apiKey") or "").strip()
@@ -796,25 +922,24 @@ class CloudSyncEngine:
         clean_cfg["apiKey"] = api_key
         clean_cfg["projectId"] = project_id
         clean_cfg["firestoreDatabaseId"] = db_id or "(default)"
-        clean_url = (cloud_url or str(clean_cfg.get("cloudRunUrl") or "")).strip().rstrip("/")
+        raw_url = (cloud_url or str(clean_cfg.get("cloudRunUrl") or "")).strip()
+        clean_url = validate_cloud_url(raw_url, allow_empty=True)
 
         payload = {"firebase_config": clean_cfg, "cloud_url": clean_url}
-        atomic_write_json(self.config_file, payload)
-        try:
-            os.chmod(self.config_file, 0o600)
-        except OSError:
-            pass
+        atomic_write_json(self.config_file, payload, mode=0o600)
 
         with self._lock:
-            # Reset prior auth if switching Firebase projects
+            # Reset prior auth and sync baseline if switching Firebase projects
             old_pid = str((self.firebase_config or {}).get("projectId") or "")
             if old_pid and old_pid != project_id:
                 self._auth = {}
-                if self.auth_file.exists():
-                    try:
-                        self.auth_file.unlink()
-                    except OSError:
-                        pass
+                self._state = {"pieces": {}, "last_synced_at": None}
+                for fpath in (self.auth_file, self._legacy_auth_file, self.state_file, self._legacy_state_file):
+                    if fpath.exists():
+                        try:
+                            fpath.unlink()
+                        except OSError:
+                            pass
             self.firebase_config = clean_cfg
             self.cloud_url = clean_url
             self.transport = FirestoreRestTransport(clean_cfg)
@@ -835,16 +960,17 @@ class CloudSyncEngine:
             return dict(self._status)
 
     def clear_firebase_config(self) -> dict:
-        """Removes workspace-local BYOF config and signs out, keeping local Markdown files intact."""
+        """Removes local BYOF config and signs out, keeping local Markdown files intact."""
         self.sign_out()
-        if self.config_file.exists():
-            try:
-                self.config_file.unlink()
-            except OSError:
-                pass
+        for fpath in (self.config_file, self._legacy_config_file):
+            if fpath.exists():
+                try:
+                    fpath.unlink()
+                except OSError:
+                    pass
         with self._lock:
-            self.firebase_config = load_firebase_config(self.workspace_dir)
-            self.cloud_url = load_default_cloud_url(self.workspace_dir)
+            self.firebase_config = load_firebase_config(self.workspace_dir, config_dir=self.config_dir)
+            self.cloud_url = load_default_cloud_url(self.workspace_dir, config_dir=self.config_dir)
             self.transport = FirestoreRestTransport(self.firebase_config) if self.firebase_config else None
             self._status.update(
                 {
@@ -860,57 +986,20 @@ class CloudSyncEngine:
             )
             return dict(self._status)
 
-    def sign_in_email_password(self, email: str, password: str, create_account: bool = False) -> dict:
-        if not self.transport:
-            raise ValueError("Cloud sync is not configured.")
-        clean_email = (email or "").strip()
-        if not clean_email or not password:
-            raise ValueError("Email and password are required.")
-
-        if create_account:
-            resp = self.transport.sign_up_with_password(clean_email, password)
-        else:
-            resp = self.transport.sign_in_with_password(clean_email, password)
-
-        uid = str(resp.get("localId") or "")
-        refresh_token = str(resp.get("refreshToken") or "")
-        id_token = str(resp.get("idToken") or "")
-        expires_in = int(resp.get("expiresIn") or 3600)
-        if not uid or not refresh_token:
-            raise ValueError("Authentication response was missing account credentials.")
-
-        with self._lock:
-            self._auth = {
-                "uid": uid,
-                "email": str(resp.get("email") or clean_email),
-                "refresh_token": refresh_token,
-                "id_token": id_token,
-                "expires_at": time.time() + max(60, expires_in - 60),
-            }
-            self._save_auth(self._auth)
-            self._status.update(
-                {
-                    "signed_in": True,
-                    "email": self._auth["email"],
-                    "uid": uid,
-                    "state": "syncing",
-                    "last_error": "",
-                }
-            )
-        return self.sync_now()
-
     def begin_google_handoff(self, local_origin: str, cloud_url: Optional[str] = None) -> dict:
-        """Generates a one-time CSRF nonce and URL to complete Google Sign-In in the user's browser."""
-        target_cloud = (cloud_url or self.cloud_url or "").strip().rstrip("/")
-        if not target_cloud:
+        """Generates a one-time CSRF nonce and validated HTTPS URL to complete Google Sign-In in the browser."""
+        safe_local = validate_local_origin(local_origin)
+        target_raw = (cloud_url if cloud_url is not None else self.cloud_url) or ""
+        if not target_raw.strip():
             raise ValueError(
-                "Hosted cloud studio URL is not set yet. Sign in with Email & Password or set STUDIO_CLOUD_URL."
+                "Hosted cloud studio URL is not configured yet. Add your Cloud Run URL in Firebase setup first."
             )
+        target_cloud = validate_cloud_url(target_raw)
         nonce = secrets.token_urlsafe(24)
         with self._lock:
             self._pending_handoff_state = nonce
             self._pending_handoff_created = time.time()
-        callback_url = f"{local_origin.rstrip('/')}/api/sync/auth-callback"
+        callback_url = f"{safe_local}/api/sync/auth-callback"
         query = urllib.parse.urlencode({"desktop_callback": callback_url, "state": nonce})
         return {"handoff_url": f"{target_cloud}/?{query}", "state": nonce}
 
@@ -920,10 +1009,10 @@ class CloudSyncEngine:
         state: str,
         refresh_token: str,
         id_token: str,
-        uid: str,
-        email: str,
+        uid: str = "",
+        email: str = "",
     ) -> dict:
-        """Validates browser handoff CSRF state + token and links the MacBook workspace."""
+        """Validates browser handoff CSRF state + verifies both id_token and refresh_token with Firebase Auth."""
         with self._lock:
             expected = self._pending_handoff_state
             age = time.time() - self._pending_handoff_created
@@ -931,25 +1020,34 @@ class CloudSyncEngine:
                 raise ValueError("Sign-in handoff expired or invalid. Please click Connect with Google again.")
             self._pending_handoff_state = None
 
+        if not self.transport:
+            raise ValueError("Cloud sync is not configured.")
         if not refresh_token or not id_token:
             raise ValueError("Missing Firebase credentials from browser handoff.")
 
-        verified_uid = uid
-        verified_email = email
-        if self.transport:
-            acct = self.transport.lookup_account(id_token)
-            if acct.get("localId"):
-                verified_uid = str(acct["localId"])
-            if acct.get("email"):
-                verified_email = str(acct["email"])
+        # Fail closed: verify id_token with Firebase Auth and never trust caller-asserted uid/email
+        acct = self.transport.lookup_account(id_token)
+        verified_uid = str((acct or {}).get("localId") or "").strip()
+        verified_email = str((acct or {}).get("email") or "").strip()
+        if not verified_uid:
+            raise ValueError("Could not verify Google account credentials with Firebase.")
+
+        # Also verify refresh_token belongs to the exact same verified account
+        refreshed = self.transport.refresh_id_token(refresh_token)
+        refreshed_uid = str((refreshed or {}).get("user_id") or "").strip()
+        refreshed_id = str((refreshed or {}).get("id_token") or (refreshed or {}).get("idToken") or "").strip()
+        refreshed_rt = str((refreshed or {}).get("refresh_token") or (refreshed or {}).get("refreshToken") or refresh_token).strip()
+        expires_in = int((refreshed or {}).get("expires_in") or 3600)
+        if not refreshed_id or (refreshed_uid and refreshed_uid != verified_uid):
+            raise ValueError("Refresh token verification failed or account mismatch.")
 
         with self._lock:
             self._auth = {
                 "uid": verified_uid,
                 "email": verified_email,
-                "refresh_token": refresh_token,
-                "id_token": id_token,
-                "expires_at": time.time() + 3000,
+                "refresh_token": refreshed_rt,
+                "id_token": refreshed_id,
+                "expires_at": time.time() + max(60, expires_in - 60),
             }
             self._save_auth(self._auth)
             self._status.update(
@@ -966,11 +1064,13 @@ class CloudSyncEngine:
     def sign_out(self) -> dict:
         with self._lock:
             self._auth = {}
-            if self.auth_file.exists():
-                try:
-                    self.auth_file.unlink()
-                except OSError:
-                    pass
+            self._pending_handoff_state = None
+            for fpath in (self.auth_file, self._legacy_auth_file):
+                if fpath.exists():
+                    try:
+                        fpath.unlink()
+                    except OSError:
+                        pass
             self._status.update(
                 {
                     "signed_in": False,
@@ -1127,52 +1227,76 @@ class CloudSyncEngine:
     def _apply_merged_to_local(self, slug: str, merged: dict) -> None:
         """Applies a merged piece document atomically to `<workspace_dir>/pieces/<slug>`."""
         with self.manager._lock:
-            pdir = self.manager.pieces_dir / slug
+            clean_slug = sanitize_piece_slug(slug)
+            pdir = resolve_within(self.manager.pieces_dir, self.manager.pieces_dir / clean_slug)
             trash_dir = self.manager.pieces_dir / ".trash"
 
             if merged.get("deleted"):
                 if pdir.exists() and pdir.is_dir():
                     trash_dir.mkdir(parents=True, exist_ok=True)
-                    dest = trash_dir / slug
+                    dest = resolve_within(trash_dir, trash_dir / clean_slug)
                     if dest.exists():
                         shutil.rmtree(dest, ignore_errors=True)
                     shutil.move(str(pdir), str(dest))
                 return
 
             # If piece was previously trashed locally and resurrected remotely, remove trash copy
-            trashed = trash_dir / slug
-            if trashed.exists() and not pdir.exists():
-                shutil.move(str(trashed), str(pdir))
+            if trash_dir.exists():
+                trashed = resolve_within(trash_dir, trash_dir / clean_slug)
+                if trashed.exists() and not pdir.exists():
+                    shutil.move(str(trashed), str(pdir))
 
-            versions_dir = pdir / "versions"
-            notes_dir = pdir / "notes"
+            versions_dir = resolve_within(pdir, pdir / "versions")
+            notes_dir = resolve_within(pdir, pdir / "notes")
             versions_dir.mkdir(parents=True, exist_ok=True)
 
-            version_texts: Dict[str, str] = merged.get("versionTexts") or {"v001": ""}
-            versions = sorted(version_texts.keys())
+            raw_version_texts: Dict[str, str] = merged.get("versionTexts") or {}
+            version_texts: Dict[str, str] = {}
+            for raw_v, txt in raw_version_texts.items():
+                nv = normalize_version_id(raw_v)
+                if nv:
+                    version_texts[nv] = str(txt or "").strip()[:500000]
+            versions = sorted(version_texts.keys())[-100:]
             if not versions:
                 versions = ["v001"]
                 version_texts = {"v001": ""}
 
             # Remove local versions that were deleted in merged state (move to per-piece .trash)
-            existing_vs = sorted(v.stem for v in versions_dir.glob("v*.md"))
+            existing_vs = sorted(
+                v.stem for v in versions_dir.glob("v*.md") if normalize_version_id(v.stem) == v.stem
+            )
             for old_v in existing_vs:
                 if old_v not in version_texts:
-                    v_trash = pdir / ".trash"
+                    v_trash = resolve_within(pdir, pdir / ".trash")
                     v_trash.mkdir(parents=True, exist_ok=True)
-                    shutil.move(str(versions_dir / f"{old_v}.md"), str(v_trash / f"{old_v}.md"))
+                    shutil.move(
+                        str(resolve_within(versions_dir, versions_dir / f"{old_v}.md")),
+                        str(resolve_within(v_trash, v_trash / f"{old_v}.md")),
+                    )
 
             for v in versions:
                 body = (version_texts.get(v) or "").strip()
-                atomic_write_text(versions_dir / f"{v}.md", (body + "\n") if body else "")
+                atomic_write_text(
+                    resolve_within(versions_dir, versions_dir / f"{v}.md"),
+                    (body + "\n") if body else "",
+                )
 
             latest_v = versions[-1]
             latest_body = (version_texts.get(latest_v) or "").strip()
-            atomic_write_text(pdir / "draft.md", (latest_body + "\n") if latest_body else "")
-            atomic_write_json(pdir / "meta.json", {"title": (merged.get("title") or "untitled").strip().lower()})
-            atomic_write_json(pdir / "seeds.json", merged.get("seeds") or [])
+            atomic_write_text(resolve_within(pdir, pdir / "draft.md"), (latest_body + "\n") if latest_body else "")
+            atomic_write_json(
+                resolve_within(pdir, pdir / "meta.json"),
+                {"title": (str(merged.get("title") or "untitled").strip().lower() or "untitled")[:200]},
+            )
+            atomic_write_json(resolve_within(pdir, pdir / "seeds.json"), (merged.get("seeds") or [])[:500])
 
-            version_notes: Dict[str, str] = merged.get("versionNotes") or {}
+            raw_notes: Dict[str, str] = merged.get("versionNotes") or {}
+            version_notes: Dict[str, str] = {}
+            for raw_v, ntxt in raw_notes.items():
+                nv = normalize_version_id(raw_v)
+                if nv and nv in version_texts and str(ntxt or "").strip():
+                    version_notes[nv] = str(ntxt).strip()[:100000]
+
             if notes_dir.exists():
                 for nf in notes_dir.glob("v*.md"):
                     if nf.stem not in version_notes:
@@ -1181,11 +1305,10 @@ class CloudSyncEngine:
                         except OSError:
                             pass
             for v, ntxt in version_notes.items():
-                if (ntxt or "").strip():
-                    atomic_write_text(notes_dir / f"{v}.md", ntxt.strip() + "\n")
+                atomic_write_text(resolve_within(notes_dir, notes_dir / f"{v}.md"), ntxt + "\n")
 
             if latest_body:
-                self.manager._mirror_local_backup(slug, latest_v, latest_body)
+                self.manager._mirror_local_backup(clean_slug, latest_v, latest_body)
 
     def _record_baseline(self, slug: str, merged: dict) -> None:
         v_texts = merged.get("versionTexts") or {}
@@ -1274,12 +1397,12 @@ class CloudSyncEngine:
         except ConnectionError as exc:
             with self._lock:
                 self._status["state"] = "offline"
-                self._status["last_error"] = str(exc)
+                self._status["last_error"] = _redact_error(exc)
                 return dict(self._status)
         except Exception as exc:
             with self._lock:
                 self._status["state"] = "error"
-                self._status["last_error"] = str(exc)
+                self._status["last_error"] = _redact_error(exc)
                 return dict(self._status)
         finally:
             with self._lock:
