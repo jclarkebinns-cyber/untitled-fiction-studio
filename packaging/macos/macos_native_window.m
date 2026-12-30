@@ -108,7 +108,9 @@ static NSString *const kShortcutBridgeJS =
 
     NSURL *url = [NSURL URLWithString:self.targetURL];
     if (url) {
-        NSURLRequest *request = [NSURLRequest requestWithURL:url];
+        NSURLRequest *request = [NSURLRequest requestWithURL:url
+                                                 cachePolicy:NSURLRequestReloadIgnoringLocalCacheData
+                                             timeoutInterval:30.0];
         [self.webView loadRequest:request];
     }
 
