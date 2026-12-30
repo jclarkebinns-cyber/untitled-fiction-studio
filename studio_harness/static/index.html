@@ -81,20 +81,16 @@
       transition: background-color 0.4s ease, color 0.4s ease;
     }
 
-    /* Minimal hairline scrollbars */
-    @supports not selector(::-webkit-scrollbar) {
-      * {
-        scrollbar-width: thin;
-        scrollbar-color: var(--scroll-thumb) transparent;
-      }
+    /* Invisible scrollbars — smooth trackpad/wheel/keyboard scrolling with zero chrome */
+    * {
+      scrollbar-width: none;
+      -ms-overflow-style: none;
     }
-    ::-webkit-scrollbar { width: 4px; height: 4px; }
-    ::-webkit-scrollbar-track { background: transparent; }
-    ::-webkit-scrollbar-thumb {
-      background: var(--scroll-thumb);
-      border-radius: 2px;
+    *::-webkit-scrollbar {
+      display: none;
+      width: 0;
+      height: 0;
     }
-    ::-webkit-scrollbar-thumb:hover { background: var(--scroll-thumb-hover); }
 
     ::selection {
       background: rgba(var(--metal), 0.32);
@@ -572,7 +568,6 @@
       flex: 1;
       min-height: 0;
       overflow-y: auto;
-      padding-right: 12px;
       padding-bottom: 24px;
       -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 20px), transparent 100%);
       mask-image: linear-gradient(to bottom, #000 calc(100% - 20px), transparent 100%);
@@ -1591,7 +1586,8 @@
       const bd = document.getElementById('lightTableBackdrop');
       if (!ed || diffMode) return;
       ed.style.height = 'auto';
-      const minH = document.getElementById('editorScroll')?.clientHeight || 320;
+      const sc = document.getElementById('editorScroll');
+      const minH = Math.max(240, (sc ? sc.clientHeight - 24 : 320));
       const targetH = Math.max(minH, ed.scrollHeight, bd && skeletonActive ? bd.scrollHeight : 0);
       ed.style.height = `${targetH}px`;
     }
